@@ -7,7 +7,7 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 UPSTREAM = "21225a2fc49ae1a7ece5185586322194de8fe662"
 
-def build(source, out, dotnet):
+def build(source, out, dotnet, packages=None):
     if subprocess.check_output(["git","-C",source,"rev-parse","HEAD"],text=True).strip()!=UPSTREAM:
         raise ValueError("Expected the upstream 4.1.6 launcher commit.")
     out.mkdir(parents=True,exist_ok=True)
@@ -29,11 +29,26 @@ def build(source, out, dotnet):
     replace(ui/"Helpers/TitleHelper.cs",'"SPT Launcher"','"SPTpp Launcher"')
     replace(ui/"Platform/SingleInstanceGuard.cs","var identity = Environment.ProcessPath;",
             'var identity = Path.Combine(Environment.CurrentDirectory, "SPT.Launcher.exe");')
+    # Field Tokens (Pandipak Field Perks) next to the other currencies. Pandipak Tools 1.4.0+ on the server sends
+    # profileCurrency.fieldTokens; a server without it sends nothing and the launcher shows no FT entry.
+    replace(tree/"SPTushonka.Core/Spt/MiniProfile.cs",
+            '    public int GP { get; set; } = 0;\n',
+            '    public int GP { get; set; } = 0;\n\n'
+            '    [JsonPropertyName("fieldTokens")]\n'
+            '    public int? FieldTokens { get; set; }\n')
+    replace(ui/"Pages/Profile.razor",
+            '<MudText Typo="Typo.h6">GP: @SelectedMiniProfile.ProfileCurrency.GP</MudText>',
+            '<MudText Typo="Typo.h6">GP: @SelectedMiniProfile.ProfileCurrency.GP</MudText>\n'
+            '            @if (SelectedMiniProfile.ProfileCurrency.FieldTokens is int fieldTokens)\n'
+            '            {\n'
+            '                <MudText Typo="Typo.h6">FT: @fieldTokens</MudText>\n'
+            '            }')
     shutil.copy2(source/"LICENSE.md",ui/"wwwroot/UPSTREAM-LICENSE.txt")
     subprocess.run([dotnet,"publish",ui/"SPTushonka.Launcher.csproj","-c","Release","-r","win-x64",
                     "--self-contained","true","-p:PublishSingleFile=true","-p:SptVersion=4.1.6",
                     "-p:SptCommitTag=731d7a2","-p:DebugType=None","-p:DebugSymbols=false",
-                    "-p:PathMap="+str(tree)+"=/_/src","--verbosity","quiet"],check=True)
+                    "-p:PathMap="+str(tree)+"=/_/src","--verbosity","quiet",
+                    *(["--source",str(packages),"-p:NuGetAudit=false"] if packages else [])],check=True)
     shutil.copyfile(tree/"Build/SPT.Launcher.exe",out/"SPTpp-Launcher.exe")
     shutil.copyfile(source/"LICENSE.md",out/"SPT-Launcher-LICENSE.txt")
 
@@ -42,5 +57,6 @@ if __name__=="__main__":
     parser.add_argument("source",type=Path)
     parser.add_argument("out",type=Path)
     parser.add_argument("--dotnet",default="dotnet")
+    parser.add_argument("--packages",type=Path,help="offline NuGet folder (restore without nuget.org)")
     args=parser.parse_args()
-    build(args.source.resolve(),args.out.resolve(),args.dotnet)
+    build(args.source.resolve(),args.out.resolve(),args.dotnet,args.packages.resolve() if args.packages else None)
