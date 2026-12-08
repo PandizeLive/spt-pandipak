@@ -161,11 +161,22 @@ internal static class Pandipak
             var kit = await Web.GetFromJsonAsync<BaseKit>("https://raw.githubusercontent.com/PandizeLive/spt-pandipak/main/full-install.json")
                 ?? throw new InvalidDataException("Full install is unavailable.");
             if (!kit.Url.StartsWith(Releases+"/download/",StringComparison.Ordinal)) throw new InvalidDataException("Invalid kit location.");
-            await RunKit(kit.Url,kit.Sha256,kit.Receipt,true,progress);
+            await RunKit(kit.Url,kit.Sha256,kit.Receipt,true,new Prefixed(progress,"Full install · "));
         }
         var plan = await Check();
-        foreach (var step in plan.Steps)
-            await RunKit($"{Releases}/download/{step.Tag}/Pandipak-update.zip",step.Hash,step.Target,false,progress);
+        // A player who missed several releases installs them one by one; each step re-checks every player file,
+        // so number the steps (decision 17G) and the long wait never looks frozen.
+        for (int i = 0; i < plan.Steps.Count; i++)
+        {
+            var step = plan.Steps[i];
+            await RunKit($"{Releases}/download/{step.Tag}/Pandipak-update.zip",step.Hash,step.Target,false,
+                         new Prefixed(progress,$"Update {i+1} of {plan.Steps.Count} ({step.Tag}) · "));
+        }
+    }
+
+    sealed class Prefixed(IProgress<string> inner, string prefix) : IProgress<string>
+    {
+        public void Report(string value) => inner.Report(prefix + value);
     }
 
     static async Task RunKit(string url,string checksum,string receipt,bool fresh,IProgress<string> progress)
@@ -180,10 +191,21 @@ internal static class Pandipak
             var psi = new ProcessStartInfo(Path.Combine(kit,"runtime","python.exe")){
                 WorkingDirectory=kit,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
             foreach (var arg in new[]{"-I","-u",fresh?"full_install.py":"setup.py",Root}) psi.ArgumentList.Add(arg);
-            progress.Report("Verifying player files…");
             using var child=Process.Start(psi)!;
             var error=child.StandardError.ReadToEndAsync();
-            while (await child.StandardOutput.ReadLineAsync() is { } line) progress.Report(line);
+            // The step's own script prints only a few lines; a running clock shows it is still working.
+            var status="Verifying player files";
+            var clock=Stopwatch.StartNew();
+            var reader=Task.Run(async()=>{
+                while (await child.StandardOutput.ReadLineAsync() is { } line)
+                    if (!line.StartsWith("Enter the connection details",StringComparison.Ordinal)) status=line.TrimEnd('.');
+            });
+            while (!reader.IsCompleted)
+            {
+                progress.Report($"{status} · {(int)clock.Elapsed.TotalMinutes}:{clock.Elapsed.Seconds:00}");
+                await Task.WhenAny(reader,Task.Delay(1000));
+            }
+            await reader;
             await child.WaitForExitAsync();
             var detail=(await error).Trim();
             if (child.ExitCode!=0) throw new InvalidOperationException(detail.Length==0?"Installation stopped.":detail);
