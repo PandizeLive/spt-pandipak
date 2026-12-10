@@ -8,10 +8,11 @@ import tempfile
 import zipfile
 
 
-def install(groups, game, downloads, fetched, fetch, setup):
+def install(groups, game, downloads, fetched, fetch, setup, progress):
     cache = setup.safe(game, "SPT_Runtime/user/cache/bundles")
     cache.mkdir(parents=True, exist_ok=True)
     for group in groups:
+        progress.show("Checking "+group["name"], force=True)
         pending = []
         for entry in group["files"]:
             if not re.fullmatch(r"[0-9A-F]{8}/.+", entry["path"]):
@@ -21,11 +22,12 @@ def install(groups, game, downloads, fetched, fetch, setup):
                 continue
             pending.append((entry,target))
         if not pending:
+            progress.done += group["size"]
             continue
-        print(f'Preparing {len(pending)} bundles from {group["name"]}', flush=True)
         part = dict(start=0,length=group["size"],sha=group["sha256"])
         archive = fetch(group, part, downloads, fetched)
         fetched.add(archive)
+        progress.show(f'Unpacking {len(pending):,} bundles from {group["name"]}', force=True)
         # Stage and verify before each atomic replacement; earlier files survive an interruption.
         with tempfile.TemporaryDirectory(dir=cache) as temp:
             stage = Path(temp)

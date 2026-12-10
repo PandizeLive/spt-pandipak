@@ -1,12 +1,12 @@
 # Pandipak for SPT 4.1.6
 
-**[Download SPTpp Launcher for Windows](https://github.com/PandizeLive/spt-pandipak/releases/download/launcher-v1.0.1/SPTpp-Launcher.exe)**
+**[Download SPTpp Launcher for Windows](https://github.com/PandizeLive/spt-pandipak/releases/download/launcher-latest/SPTpp-Launcher.exe)**
 
 ## One-time setup
 
 Open the EXE and select your SPT 4.1.6 player folder (EFT build 40743). If you need SPT, choose the official installer option and use your own Tarkov installation. After installing SPT, select its folder.
 
-Click **Install Pandipak**. The launcher prepares **Backports1**, **Backports2**, **Backports3** and **Misc** automatically. The installer also fills the local cache for remote play. The SPT 4.1.6 bundle set occupies about 17 GiB once installed. Downloads and temporary extraction require additional space. Keep the game folder between updates so verified files can be reused. All four groups use the same release manifest. The installer checks the player files before applying them. Enter the connection details your host gives you in the normal SPT server selector.
+Click **Install Pandipak**. The first install downloads about 32 GB, and a bar shows the whole job. If it stops, click **Install Pandipak** again to continue where it left off. The installer also fills the local cache for remote play. Downloads and temporary extraction need about 100 GB of free space while it runs. Keep the game folder between updates so verified files can be reused. The installer checks the player files before applying them. Enter the connection details your host gives you in the normal SPT server selector.
 
 The public release fetches third-party mod files directly from their pinned author downloads. [Player mod credits and download links](CREDITS.md)
 

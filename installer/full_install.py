@@ -5,11 +5,13 @@ import hashlib
 import importlib.util
 import json
 import lzma
+import msvcrt
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 import zlib
 
@@ -35,59 +37,112 @@ def copy_slice(archive, part, target):
             remaining -= len(chunk)
 
 
-def fetch(group, part, cache, fetched):
-    path=cache/part["sha"]
-    if path.is_file() and (path in fetched or setup.digest(path)==part["sha"]):
-        return path
-    curl=Path(os.environ["SystemRoot"])/"System32/curl.exe"
-    with tempfile.NamedTemporaryFile(dir=cache,delete=False) as f:
-        tmp=Path(f.name)
-    try:
-        args=[str(curl),"-q","--fail","--location","--proto","=https","--proto-redir","=https",
-              "--silent","--show-error","--retry","2","--connect-timeout","25","--speed-time","90",
-              "--speed-limit","512","--max-filesize",str(part["length"]),"-o",str(tmp)]
-        sliced = part["length"] != group["size"]
-        whole = None
-        if sliced:
-            whole = dict(start=0, length=group["size"], sha=archive_hashes()[group["url"]])
-            args+=["--range",f'{part["start"]}-{part["start"]+part["length"]-1}']
-        url = group["url"]
-        use_whole = whole is not None and (cache/whole["sha"]).is_file()
-        while not use_whole:
-            # curl can drop Range on a cross-host redirect. Capture the final URL
-            # privately so a second HTTPS request can start there with the range.
-            with subprocess.Popen(args+["--write-out", "%{url_effective}", "--globoff", "--", url],
-                                  stdout=subprocess.PIPE) as download:
+class Progress:
+    """One running total for the whole installation. The launcher turns "done / total" into its progress bar."""
+    total = done = 0
+    last = 0.0
+
+    @classmethod
+    def show(cls, text, received=0, force=False):
+        if not force and time.monotonic() - cls.last < 2:
+            return
+        cls.last = time.monotonic()
+        done = min(cls.done + received, cls.total)
+        print(f'{text}: {done//1000000:,} / {cls.total//1000000:,} MB', flush=True)
+
+
+# Curl failures worth another try: the connection dropped, stalled or never opened.
+RETRY = {5, 6, 7, 16, 18, 28, 35, 52, 55, 56, 92}
+
+
+def download(group, part, partial):
+    """Fill the partial file from where the last attempt stopped. False means the host refused a byte range."""
+    curl = Path(os.environ["SystemRoot"])/"System32/curl.exe"
+    url, failures, refused = group["url"], 0, 0
+    while True:
+        have = partial.stat().st_size if partial.exists() else 0
+        if have > part["length"]:
+            partial.unlink()
+            continue
+        left = part["length"] - have
+        if not left:
+            return True
+        ranged = have > 0 or part["length"] != group["size"]
+        args = [str(curl), "-q", "--fail", "--location", "--proto", "=https", "--proto-redir", "=https",
+                "--silent", "--show-error", "--connect-timeout", "25", "--speed-time", "90",
+                "--speed-limit", "512", "--max-filesize", str(left)]
+        if ranged:
+            start = part["start"] + have
+            args += ["--range", f'{start}-{start+left-1}']
+        # Curl can drop Range on a cross-host redirect. Its final URL comes back on stderr, so a second
+        # request can start there with the range.
+        args += ["--write-out", "%{stderr}\n%{http_code} %{url_effective}", "--globoff", "--", url]
+        with partial.open("ab") as output, subprocess.Popen(args, stdout=output, stderr=subprocess.PIPE) as process:
+            try:
                 while True:
                     try:
-                        output, _ = download.communicate(timeout=5)
+                        _, report = process.communicate(timeout=2)
                         break
                     except subprocess.TimeoutExpired:
-                        received = tmp.stat().st_size
-                        print(f'{group["name"]} · {received//1048576:,} / {part["length"]//1048576:,} MiB',flush=True)
-                status = download.returncode
-            if status == 0:
-                break
-            if sliced and status in (33, 63):
-                final_url = output.decode("utf-8").strip()
-                if url == group["url"] and final_url != url and final_url.startswith("https://"):
-                    print(f'{group["name"]} - retrying the byte range at the download host.', flush=True)
-                    url = final_url
-                    continue
-                print(f'{group["name"]} - the host requires a full download ({group["size"]:,} bytes).', flush=True)
-                use_whole = True
-                break
-            raise RuntimeError(f"Download failed (curl {status}). Retry the installation.")
-        if use_whole:
-            archive = fetch(group, whole, cache, fetched)
-            fetched.add(archive)
-            copy_slice(archive, part, tmp)
-        if tmp.stat().st_size!=part["length"] or setup.digest(tmp)!=part["sha"]:
-            raise ValueError("The downloaded bytes differ from the pinned release for "+group["name"]+".")
-        os.replace(tmp,path)
+                        Progress.show("Downloading " + group["name"], partial.stat().st_size)
+            except BaseException:   # the launcher was closed
+                process.kill()
+                raise
+        status = process.returncode
+        code, _, final = report.decode("utf-8", "replace").strip().rpartition("\n")[2].partition(" ")
+        now = partial.stat().st_size
+        if ranged and code == "200":
+            # The host sent the whole file: whatever was appended is not the range asked for.
+            with partial.open("r+b") as f:
+                f.truncate(have)
+            # Some hosts honor a range only now and then, so ask again before giving up on it.
+            refused += 1
+            if refused > 4:
+                return False
+            url = final if url == group["url"] and final.startswith("https://") else group["url"]
+            time.sleep(refused)
+            continue
+        if status == 0 and now == part["length"]:
+            return True
+        url = group["url"]   # a signed download address may have expired
+        failures = 0 if now - have > 8*1024*1024 else failures + 1
+        if status not in RETRY and not (status == 22 and code in ("429", "500", "502", "503", "504")) or failures > 8:
+            raise RuntimeError(f"Download failed (curl {status}, HTTP {code}). Click Install again to continue from here.")
+        print(f'Connection to {group["name"]} dropped. Continuing from {now//1000000:,} MB.', flush=True)
+        time.sleep(min(30, 2 ** failures))
+
+
+def fetch(group, part, cache, fetched):
+    path = cache/part["sha"]
+    if path.is_file() and (path in fetched or setup.digest(path) == part["sha"]):
+        Progress.done += part["length"]
         return path
-    finally:
-        tmp.unlink(missing_ok=True)
+    partial = cache/(part["sha"] + ".part")
+    sliced = part["length"] != group["size"]
+    whole = dict(start=0, length=group["size"], sha=archive_hashes()[group["url"]]) if sliced else None
+    use_whole = sliced and (cache/whole["sha"]).is_file()
+    Progress.show("Downloading " + group["name"], partial.stat().st_size if partial.exists() else 0, force=True)
+    if not use_whole and not download(group, part, partial):
+        partial.unlink(missing_ok=True)
+        if sliced:
+            print(f'{group["name"]} needs its full archive.', flush=True)
+            use_whole = True
+        elif not download(group, part, partial):
+            raise RuntimeError("The download host refused this file. Retry the installation.")
+    if use_whole:
+        archive = cache/whole["sha"]
+        if archive not in fetched:
+            before = Progress.done
+            archive = fetch(group, whole, cache, fetched)
+            Progress.done = before
+            fetched.add(archive)
+        copy_slice(archive, part, partial)
+    if partial.stat().st_size != part["length"] or setup.digest(partial) != part["sha"]:
+        partial.unlink()
+        raise ValueError("The downloaded bytes differ from the pinned release for "+group["name"]+".")
+    os.replace(partial, path)
+    Progress.done += part["length"]
+    return path
 
 def write_zip_slice(data,entry,dest):
     data.seek(entry["offset"])
@@ -151,14 +206,15 @@ def unpack(group,part,path,folder,files):
             raise ValueError("Source file differs from the pack: "+e["path"])
 
 def prepare_sources(groups, game, files, cache, fetched):
-    for i,g in enumerate(groups,1):
-        print(f'Preparing {g["name"]} ({i}/{len(groups)})',flush=True)
+    for g in groups:
         for part in g["parts"]:
             if all((game/e["path"]).is_file() and setup.digest(game/e["path"])==files[e["path"]]["sha"]
                    for e in part["entries"]):
+                Progress.done += part["length"]
                 continue
             try:
                 archive=fetch(g,part,cache,fetched)
+                Progress.show("Unpacking "+g["name"],force=True)
                 unpack(g,part,archive,KIT/"files",files)
                 fetched.add(archive)
             except Exception as error:
@@ -199,20 +255,32 @@ def main(game):
     files=setup.read_json(KIT/"manifest.json")["files"]
     cache=Path(os.environ["LOCALAPPDATA"])/"SPTpp"/"Downloads"
     cache.mkdir(parents=True,exist_ok=True)
+    lock=(cache/"lock").open("a+b")
+    for attempt in range(8):
+        try:
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+            break
+        except OSError:
+            if attempt==7:raise RuntimeError("Another Pandipak installation is still running. Close it, then try again.")
+            time.sleep(2)
     fetched=set()
-    if (KIT/"bundle-cache.json").is_file():
+    bundles = setup.read_json(KIT/"bundle-cache.json") if (KIT/"bundle-cache.json").is_file() else []
+    sources = setup.read_json(KIT/"sources.json")
+    Progress.total = sum(g["size"] for g in bundles) + sum(p["length"] for g in sources for p in g["parts"])
+    if bundles:
         module = importlib.util.spec_from_file_location("bundle_cache", KIT/"bundle_cache.py")
         bundle_cache = importlib.util.module_from_spec(module)
         module.loader.exec_module(bundle_cache)
-        bundle_cache.install(setup.read_json(KIT/"bundle-cache.json"), game, cache, fetched, fetch, setup)
+        bundle_cache.install(bundles, game, cache, fetched, fetch, setup, Progress)
     if (KIT/"volumes.json").is_file():
         volumes = setup.read_json(KIT/"volumes.json")
         if [v["name"] for v in volumes] != ["Backports1", "Backports2", "Backports3"]:
             raise ValueError("Incomplete backport volume list.")
         for volume in volumes:
             prepare_volume(volume, game, files, cache, fetched)
-    print("Preparing Misc", flush=True)
-    prepare_sources(setup.read_json(KIT/"sources.json"), game, files, cache, fetched)
+    prepare_sources(sources, game, files, cache, fetched)
+    print("Checking and installing every file", flush=True)
     setup.install(game,KIT)
     for archive in fetched:
         try:archive.unlink(missing_ok=True)
