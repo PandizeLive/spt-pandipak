@@ -8,7 +8,7 @@ namespace SPTarkov.Launcher;
 
 internal static class LauncherUpdate
 {
-    internal const string CurrentVersion = "1.0.3";
+    internal const string CurrentVersion = "1.0.4";
     private static readonly HttpClient Web = new() { Timeout = TimeSpan.FromSeconds(20) };
     internal record Release(string Version, string Sha256);
 
@@ -28,7 +28,7 @@ internal static class LauncherUpdate
         return version > Version.Parse(CurrentVersion) ? release : null;
     }
 
-    internal static async Task Install(Release release, IProgress<string> progress)
+    internal static async Task Install(Release release, IProgress<Pandipak.Status> progress)
     {
         var target = Environment.ProcessPath ?? throw new IOException("Could not locate this launcher.");
         var stage = Path.Combine(Path.GetDirectoryName(target)!, $".sptpp-{Guid.NewGuid():N}.tmp");

@@ -12,6 +12,7 @@
                 <button class="pp-button pp-gold" disabled="@busy" @onclick="UpdateLauncher">Update launcher · @launcherUpdate.Version</button>
             }
             <div role="status">@message</div>
+            @Bar
         </section>
     </main>
 }
@@ -24,14 +25,22 @@ else
         {
             <button class="pp-button pp-gold" disabled="@busy" @onclick="UpdateLauncher">Update launcher · @launcherUpdate.Version</button>
         }
-        <span role="status">@message</span>
+        <div class="pp-status"><span role="status" title="@message" class="@(working ? "pp-line" : "")">@message</span>@Bar</div>
     </div>
     <div class="pp-game" inert="@applying">@ChildContent</div>
 }
 <style>
     .pp-toolbar{position:absolute;top:5px;left:74px;right:16px;height:40px;display:flex;align-items:center;gap:4px;z-index:3;font:13px Roboto,Arial,sans-serif}
     .pp-toolbar span,.pp-welcome [role=status]{color:#ccc;font-size:13px;overflow-wrap:anywhere}
-    .pp-toolbar span{margin-left:7px;overflow:auto;max-height:40px}
+    .pp-status{flex:1;min-width:0;margin-left:7px;display:flex;flex-direction:column;justify-content:center;gap:5px;max-height:40px}
+    .pp-toolbar span{overflow:auto;max-height:40px}
+    .pp-toolbar span.pp-line{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:16px}
+    .pp-bar{display:flex;align-items:center;gap:8px;color:#f5d58a;font:600 12px Roboto,Arial,sans-serif}
+    .pp-track{flex:1;max-width:520px;height:8px;border:1px solid #514c48;border-radius:4px;background:#151416;overflow:hidden}
+    .pp-fill{height:100%;background:#e0b95e;transition:width .4s linear}
+    .pp-wait{width:30%;animation:pp-slide 1.4s ease-in-out infinite alternate}
+    @@keyframes pp-slide{from{margin-left:0}to{margin-left:70%}}
+    .pp-welcome .pp-bar{margin-top:10px}
     .pp-game .mud-main-content{padding-top:50px!important}
     .pp-button{background:#262326;color:#eee;border:1px solid #514c48;border-radius:3px;padding:6px 13px;cursor:pointer;font:600 14px Roboto,Arial,sans-serif}
     .pp-button:disabled{opacity:.62;cursor:default}
@@ -47,6 +56,20 @@ else
     bool busy, applying, available;
     LauncherUpdate.Release? launcherUpdate;
     string message = "", version = "";
+    bool working;
+    double? done;
+    RenderFragment Bar => @<text>@if (working)
+        {
+            <div class="pp-bar">
+                <div class="pp-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@(done is { } d ? Percent(d) : null)">
+                    @if (done is { } f) { <div class="pp-fill" style="width:@Percent(f)%"></div> }
+                    else { <div class="pp-fill pp-wait"></div> }
+                </div>
+                @if (done is { } p) { <span>@Percent(p)%</span> }
+            </div>
+        }</text>;
+    static int Percent(double value) => (int)Math.Floor(Math.Clamp(value,0,1)*100);
+    IProgress<Pandipak.Status> Progress() => new Progress<Pandipak.Status>(s=>{_ = InvokeAsync(()=>{if (!working) return; message=s.Text; done=s.Done; StateHasChanged();});});
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
@@ -76,23 +99,21 @@ else
     async Task UpdateLauncher()
     {
         if (busy || launcherUpdate is null) return;
-        busy=true; message="Downloading launcher…"; StateHasChanged();
+        busy=working=true; done=null; message="Downloading launcher…"; StateHasChanged();
         try {
-            var progress = new Progress<string>(s=>{_ = InvokeAsync(()=>{message=s; StateHasChanged();});});
-            await LauncherUpdate.Install(launcherUpdate, progress);
+            await LauncherUpdate.Install(launcherUpdate, Progress());
         } catch(Exception e){ message=e.Message; }
-        finally {busy=false; StateHasChanged();}
+        finally {busy=working=false; StateHasChanged();}
     }
     async Task Apply()
     {
         if (busy) return;
-        applying=busy=true; message="Preparing download…"; StateHasChanged();
-        var progress=new Progress<string>(s=>{_ = InvokeAsync(()=>{message=s; StateHasChanged();});});
+        applying=busy=working=true; done=null; message="Preparing download…"; StateHasChanged();
         try {
-            await Pandipak.Apply(fresh,progress);
+            await Pandipak.Apply(fresh,Progress());
             fresh=false; available=false; message="Pandipak installed";
         } catch(Exception e){ message=e.Message; return; }
-        finally {applying=busy=false; StateHasChanged();}
+        finally {applying=busy=working=false; StateHasChanged();}
         await Check();
     }
 }
