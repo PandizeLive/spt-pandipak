@@ -8,7 +8,7 @@ namespace SPTarkov.Launcher;
 
 internal static class LauncherUpdate
 {
-    internal const string CurrentVersion = "1.0.4";
+    internal const string CurrentVersion = "1.0.5";
     private static readonly HttpClient Web = new() { Timeout = TimeSpan.FromSeconds(20) };
     internal record Release(string Version, string Sha256);
 

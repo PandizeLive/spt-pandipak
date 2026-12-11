@@ -17,7 +17,7 @@ def build(source, out, dotnet, packages=None):
                         ignore=shutil.ignore_patterns("bin","obj"))
     shutil.copy2(source/"Build.props",tree/"Build.props")
     ui=tree/"SPTushonka.Launcher"
-    for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs"):
+    for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs","PandipakColors.cs","PandipakColorDialog.razor"):
         shutil.copy2(HERE/name,ui/name)
     (ui/"App.razor").write_text("<PandipakPanel><Routes/></PandipakPanel>\n",encoding="utf8")
     def replace(path, old, new):
@@ -43,6 +43,29 @@ def build(source, out, dotnet, packages=None):
             '            {\n'
             '                <MudText Typo="Typo.h6">FT: @fieldTokens</MudText>\n'
             '            }')
+    # A player's own colour (Pandipak Field Perks 21L): the profile icon uses the colour the server holds, and an
+    # eyedropper beside it opens a colour wheel. A server without Field Perks keeps the stock seeded colours.
+    card=ui/"Components/Profiles/ProfileCardComponent.razor"
+    replace(card,'@inject ISnackbar Snackbar\n','@inject ISnackbar Snackbar\n@inject HttpHelper HttpHelper\n@implements IDisposable\n')
+    replace(card,'    private string ProfileIconStyle => $"color: {ModPageVisual.GetColor(MiniProfile.Username)};";',
+            '    private string ProfileIconStyle => $"color: {PandipakColors.Get(MiniProfile.Username)};";\n\n'
+            '    private void ColorsChanged() => InvokeAsync(StateHasChanged);\n\n'
+            '    public void Dispose() => PandipakColors.Changed -= ColorsChanged;\n\n'
+            '    private async Task PickColor()\n'
+            '    {\n'
+            '        var dialogParams = new DialogParameters { { "Username", MiniProfile.Username } };\n'
+            '        await DialogService.ShowAsync<PandipakColorDialog>("PandipakColorDialog", dialogParams, ConfigHelper.DialogOptions);\n'
+            '    }')
+    replace(card,'                <div class="d-flex align-center gap-1 card-actions" @onclick:stopPropagation="true">\n',
+            '                <div class="d-flex align-center gap-1 card-actions" @onclick:stopPropagation="true">\n'
+            '                    <MudTooltip Color="Color.Dark" Arrow="false" Inline="false" Placement="Placement.Top" ShowOnHover="true"\n'
+            '                                ShowOnFocus="false" ShowOnClick="false" Text="Choose your colour">\n'
+            '                        <MudIconButton Icon="@Icons.Material.Filled.Colorize" Color="Color.Inherit" Size="Size.Small" OnClick="PickColor"/>\n'
+            '                    </MudTooltip>\n')
+    replace(card,'    protected override void OnInitialized()\n    {\n        base.OnInitialized();\n',
+            '    protected override void OnInitialized()\n    {\n        base.OnInitialized();\n'
+            '        PandipakColors.Changed += ColorsChanged;\n'
+            '        _ = PandipakColors.Load(HttpHelper);\n')
     shutil.copy2(source/"LICENSE.md",ui/"wwwroot/UPSTREAM-LICENSE.txt")
     subprocess.run([dotnet,"publish",ui/"SPTushonka.Launcher.csproj","-c","Release","-r","win-x64",
                     "--self-contained","true","-p:PublishSingleFile=true","-p:SptVersion=4.1.6",
