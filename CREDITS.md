@@ -13,7 +13,6 @@ These are the original project listings and pinned releases used by the SPT 4.1.
 | [CLASSIFIED](https://sp-mod.com/mod/3266/classified) | MyButtHasARash | [1.3.0](https://sp-mod.com/mod/download/3266/classified/1.3.0) |
 | [Color Converter API](https://sp-mod.com/mod/1090/color-converter-api) | RaiRaiTheRaichu, Terkoiz | [1.2.0](https://sp-mod.com/mod/download/1090/color-converter-api/1.2.0) |
 | [COMET](https://sp-mod.com/mod/3443/comet) | Chazut, R_F | [1.0.0](https://sp-mod.com/mod/download/3443/comet/1.0.0) |
-| [Dynamic External Resolution Patch (DERP)](https://sp-mod.com/mod/2200/dynamic-external-resolution-patch-derp) | Sh1ba | [1.1.2](https://sp-mod.com/mod/download/2200/dynamic-external-resolution-patch-derp/1.1.2) |
 | [Dynamic Maps](https://sp-mod.com/mod/1431/dynamic-maps) | mpstark, DrakiaXYZ, acidphantasm | [1.3.0](https://sp-mod.com/mod/download/1431/dynamic-maps/1.3.0) |
 | [Effects Manager Framework](https://sp-mod.com/mod/3123/effects-manager-framework) | harmony | [1.1.1](https://sp-mod.com/mod/download/3123/effects-manager-framework/1.1.1) |
 | [Factory Classic](https://sp-mod.com/mod/3041/factory-classic) | LennoxP90 | [1.3.1](https://sp-mod.com/mod/download/3041/factory-classic/1.3.1) |
