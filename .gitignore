@@ -1,0 +1,6 @@
+# Server secrets never go in this public repo (27N): server key, Cloudflare token, invite codes, host addresses
+secrets/
+server-access*.json
+cloudflare.json
+*invite-code*
+*.env

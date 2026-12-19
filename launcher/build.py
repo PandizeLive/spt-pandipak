@@ -17,7 +17,7 @@ def build(source, out, dotnet, packages=None):
                         ignore=shutil.ignore_patterns("bin","obj"))
     shutil.copy2(source/"Build.props",tree/"Build.props")
     ui=tree/"SPTushonka.Launcher"
-    for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs","PandipakColors.cs","PandipakColorDialog.razor","SptChange.cs","PandipakAddress.razor"):
+    for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs","PandipakColors.cs","PandipakColorDialog.razor","SptChange.cs","PandipakAddress.razor","PandipakInvite.cs"):
         shutil.copy2(HERE/name,ui/name)
     (ui/"App.razor").write_text("<PandipakPanel><Routes/></PandipakPanel>\n",encoding="utf8")
     def replace(path, old, new):
@@ -87,6 +87,103 @@ def build(source, out, dotnet, packages=None):
     replace(tree/"SPTushonka.Core/Helpers/StateHelper.cs",
             'logger.LogInformation("Logged out of server {SelectedServerIpAddress} and disposed", SelectedServer?.IpAddress ?? "Unknown");',
             'logger.LogInformation("Logged out of the server and disposed");')
+    # Two addresses, an invite code and a server key per server (27N). The card pings the main address, then the
+    # fallback, and logs in with whichever answered; the key rides along on every request to that server.
+    replace(tree/"SPTushonka.Core/Configuration/Server.cs",
+            "    public string IpAddress { get; set; } = string.Empty;\n",
+            "    public string IpAddress { get; set; } = string.Empty;\n\n"
+            "    /// <summary>Tried when IpAddress doesn't answer, e.g. a Tailscale address (Pandipak 27N).</summary>\n"
+            "    public string FallbackAddress { get; set; } = string.Empty;\n\n"
+            "    /// <summary>The host's server key from the invite code, sent as X-Pandipak-Key (Pandipak 27N).</summary>\n"
+            "    public string Key { get; set; } = string.Empty;\n")
+    http=tree/"SPTushonka.Core/Helpers/HttpHelper.cs"
+    replace(http,"        _httpClient = new HttpClient(handler);",
+            "        _httpClient = new HttpClient(new PandipakKeyHandler(stateHelper) { InnerHandler = handler });")
+    http.write_text(http.read_text(encoding="utf-8-sig").rstrip()+"\n\n"+(HERE/"PandipakKeyHandler.cs.txt").read_text(encoding="utf-8"),encoding="utf8")
+    card=ui/"Components/Home/ServerCardComponent.razor"
+    replace(card,
+            "        var online = await HttpHelper.PingServerAsync(Server.IpAddress, probeCts.Token);\n"
+            "        _status = online ? ServerStatus.Online : ServerStatus.Offline;",
+            "        var online = await HttpHelper.PingServerAsync(Server.IpAddress, probeCts.Token);\n"
+            "        _active = Server.IpAddress;\n"
+            "        _onFallback = false;\n"
+            "        if (!online && !string.IsNullOrWhiteSpace(Server.FallbackAddress))\n"
+            "        {\n"
+            "            using var fallbackCts = CancellationTokenSource.CreateLinkedTokenSource(token);\n"
+            "            fallbackCts.CancelAfter(StatusProbeTimeout);\n"
+            "            if (await HttpHelper.PingServerAsync(Server.FallbackAddress, fallbackCts.Token))\n"
+            "            {\n"
+            "                online = true;\n"
+            "                _active = Server.FallbackAddress;\n"
+            "                _onFallback = true;\n"
+            "            }\n"
+            "        }\n"
+            "        _status = online ? ServerStatus.Online : ServerStatus.Offline;")
+    replace(card,"    private static readonly TimeSpan StatusProbeTimeout = TimeSpan.FromSeconds(3);",
+            "    private static readonly TimeSpan StatusProbeTimeout = TimeSpan.FromSeconds(2);\n\n"
+            "    // The address that answered last: the main one, or the fallback when only that one did (27N).\n"
+            "    private string? _active;\n    private bool _onFallback;")
+    replace(card,'            ServerStatus.Online => LocaleHelper.Get("server_card_status_online"),',
+            '            ServerStatus.Online => LocaleHelper.Get("server_card_status_online")\n'
+            '                + (string.IsNullOrWhiteSpace(Server.FallbackAddress) ? "" : _onFallback ? " · Fallback" : " · Direct"),')
+    replace(card,"                serverToChange.IpAddress = Server.IpAddress;\n",
+            "                serverToChange.IpAddress = Server.IpAddress;\n"
+            "                serverToChange.FallbackAddress = Server.FallbackAddress;\n"
+            "                serverToChange.Key = Server.Key;\n")
+    replace(card,
+            "        var param = new DialogParameters\n"
+            "        {\n"
+            "            {\n"
+            "                \"Server\", Server\n"
+            "            }\n"
+            "        };\n\n"
+            "        var dialog = await DialogService.ShowAsync<ServerLoginDialog>",
+            "        // Log in with the address that answered; the stored entry keeps both (27N).\n"
+            "        var target = _onFallback && !string.IsNullOrWhiteSpace(_active) ? Server with { IpAddress = _active } : Server;\n"
+            "        var param = new DialogParameters\n"
+            "        {\n"
+            "            {\n"
+            "                \"Server\", target\n"
+            "            }\n"
+            "        };\n\n"
+            "        var dialog = await DialogService.ShowAsync<ServerLoginDialog>")
+    replace(card,"            StateHelper.SetSelectedServer(Server);\n",
+            "            StateHelper.SetSelectedServer(target);\n")
+
+    def eye(flag,label):
+        return (f'InputType="@({flag} ? InputType.Text : InputType.Password)" Adornment="Adornment.End" '
+                f'AdornmentIcon="@({flag} ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)" '
+                f'AdornmentAriaLabel="@({flag} ? "Hide {label}" : "Show {label}")" OnAdornmentClick="() => {flag} = !{flag}"')
+    for dialog,field,required in (("ServerAddDialog","_server","server_add_required"),("ServerEditDialog","Server","server_edit_required")):
+        path=ui/f"Dialogs/Server/{dialog}.razor"
+        tail=(f'Placeholder="127.0.0.1:6969" Required="true" RequiredError="@(LocaleHelper.Get("{required}"))" '
+              'Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n')
+        replace(path,tail,tail+
+            f'                <MudTextField Immediate="true" @bind-Value="{field}.FallbackAddress" Label="Fallback address" '
+            'HelperText="Tried when the address doesn\'t answer, like a Tailscale address. Optional." ShrinkLabel="true" '
+            f'{eye("_showFallback","fallback address")} Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n'
+            f'                <MudTextField Immediate="true" @bind-Value="{field}.Key" Label="Server key" '
+            'HelperText="From your host\'s invite code. Optional." ShrinkLabel="true" '
+            f'{eye("_showKey","server key")} Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n')
+        replace(path,"    private bool _showAddress;\n","    private bool _showAddress, _showFallback, _showKey;\n")
+        replace(path,f"        {field}.IpAddress = {field}.IpAddress.Trim();\n",
+                f"        {field}.IpAddress = {field}.IpAddress.Trim();\n"
+                f"        {field}.FallbackAddress = PandipakInvite.Clean({field}.FallbackAddress ?? \"\");\n"
+                f"        {field}.Key = ({field}.Key ?? \"\").Trim();\n")
+    add=ui/"Dialogs/Server/ServerAddDialog.razor"
+    replace(add,'            <MudForm Model="_server" Class="gap-3">\n',
+            '            <MudForm Model="_server" Class="gap-3">\n'
+            '                <MudTextField Immediate="true" T="string" Value="_invite" ValueChanged="ApplyInvite" Label="Invite code" '
+            'HelperText="@(_inviteOk ? "Invite code accepted. The fields below are filled in." : "Paste the code your host sent you. It fills in everything below.")" '
+            'ShrinkLabel="true" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"/>\n')
+    replace(add,"    private bool _showAddress, _showFallback, _showKey;\n",
+            "    private bool _showAddress, _showFallback, _showKey, _inviteOk;\n"
+            "    private string _invite = \"\";\n\n"
+            "    private void ApplyInvite(string value)\n    {\n        _invite = value;\n"
+            "        var invite = PandipakInvite.Parse(value);\n        _inviteOk = invite is not null;\n"
+            "        if (invite is null) return;\n"
+            "        _server.Name = invite.Name;\n        _server.IpAddress = invite.Main;\n"
+            "        _server.FallbackAddress = invite.Fallback;\n        _server.Key = invite.Key;\n    }\n")
     shutil.copy2(source/"LICENSE.md",ui/"wwwroot/UPSTREAM-LICENSE.txt")
     subprocess.run([dotnet,"publish",ui/"SPTushonka.Launcher.csproj","-c","Release","-r","win-x64",
                     "--self-contained","true","-p:PublishSingleFile=true","-p:SptVersion=4.1.6",

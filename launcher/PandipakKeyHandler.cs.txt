@@ -1,0 +1,14 @@
+/// <summary>Adds the selected server's key to requests sent to that server's address only (Pandipak 27N).</summary>
+public sealed class PandipakKeyHandler(StateHelper stateHelper) : DelegatingHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        var server = stateHelper.SelectedServer;
+        if (server is { Key.Length: > 0 } && request.RequestUri is { } uri
+            && string.Equals(uri.Authority, server.IpAddress, StringComparison.OrdinalIgnoreCase))
+        {
+            request.Headers.TryAddWithoutValidation("X-Pandipak-Key", server.Key);
+        }
+        return base.SendAsync(request, token);
+    }
+}
