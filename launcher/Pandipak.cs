@@ -18,7 +18,8 @@ internal static class Pandipak
         || Directory.Exists(Path.Combine(Root,"MSI-RaidHost"))
         || File.Exists(Path.Combine(Root,"BepInEx/plugins/Fika/Fika.Headless.dll"));
     internal record Release(string Tag, string[] Steps);
-    internal record Index(string Latest, Release[] Releases);
+    // Spt: the SPT version the latest release plays (27J). Older indexes leave it out, which means SptChange.DefaultTarget.
+    internal record Index(string Latest, Release[] Releases, string? Spt = null);
     internal record Step(string Tag, string Target, string Hash);
     internal record Plan(string Version, List<Step> Steps);
     internal record BaseKit(string Url, string Sha256, string Receipt);
@@ -45,8 +46,8 @@ internal static class Pandipak
         static bool Valid(string? folder) => !string.IsNullOrWhiteSpace(folder)
             && File.Exists(Path.Combine(folder,"EscapeFromTarkov.exe"))
             && FileVersionInfo.GetVersionInfo(Path.Combine(folder,"EscapeFromTarkov.exe")).FileVersion == "0.16.9.40743"
-            && File.Exists(Path.Combine(folder,"SPT_Runtime","SPT.Launcher.exe"))
-            && FileVersionInfo.GetVersionInfo(Path.Combine(folder,"SPT_Runtime","SPT.Launcher.exe")).FileVersion == "4.1.6.0";
+            // Any SPT version is accepted here: the panel changes it to the group's version (27J).
+            && File.Exists(Path.Combine(folder,"SPT_Runtime","SPT.Launcher.exe"));
         var candidates = new[] {
             args.Length == 2 && args[0] == "--game" ? args[1] : null,
             AppContext.BaseDirectory, Directory.GetParent(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))?.FullName,
@@ -58,11 +59,11 @@ internal static class Pandipak
         {
             const string picker = """
                 Add-Type -AssemblyName System.Windows.Forms
-                $answer = [Windows.Forms.MessageBox]::Show("Do you already have SPT 4.1.6 installed?`n`nYes: choose its game folder.`nNo: open the official SPT installer, select 4.1.6 and install it using your own Tarkov copy.", 'SPTpp Launcher', 'YesNoCancel')
+                $answer = [Windows.Forms.MessageBox]::Show("Do you already have SPT installed?`n`nYes: choose its game folder.`nNo: open the official SPT installer and install it using your own Tarkov copy. SPTpp changes it to the group's SPT version afterwards.", 'SPTpp Launcher', 'YesNoCancel')
                 if ($answer -eq 'Cancel') { exit }
                 if ($answer -eq 'No') { [Console]::Write(':INSTALL:'); exit }
                 $d = New-Object Windows.Forms.FolderBrowserDialog
-                $d.Description = 'SPTpp Launcher: select your SPT 4.1.6 game folder containing EscapeFromTarkov.exe. Install SPT 4.1.6 first if needed.'
+                $d.Description = 'SPTpp Launcher: select your SPT game folder containing EscapeFromTarkov.exe. Install SPT first if needed.'
                 $d.ShowNewFolderButton = $false
                 if ($d.ShowDialog() -eq 'OK') { [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); [Console]::Write($d.SelectedPath) }
                 """;
@@ -87,7 +88,7 @@ internal static class Pandipak
             }
             picked = true;
             if (!Valid(game))
-                MessageBoxW(IntPtr.Zero,"Choose the folder containing SPT 4.1.6 and EscapeFromTarkov.exe build 40743.","SPTpp Launcher",0x30);
+                MessageBoxW(IntPtr.Zero,"Choose the folder containing SPT and EscapeFromTarkov.exe build 40743.","SPTpp Launcher",0x30);
         }
         if (picked)
         {
