@@ -158,32 +158,38 @@ def build(source, out, dotnet, packages=None):
         path=ui/f"Dialogs/Server/{dialog}.razor"
         tail=(f'Placeholder="127.0.0.1:6969" Required="true" RequiredError="@(LocaleHelper.Get("{required}"))" '
               'Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n')
-        replace(path,tail,tail+
-            f'                <MudTextField Immediate="true" @bind-Value="{field}.FallbackAddress" Label="Fallback address" '
+        fallback=(f'                <MudTextField Immediate="true" @bind-Value="{field}.FallbackAddress" Label="Fallback address" '
             'HelperText="Tried when the address doesn\'t answer, like a Tailscale address. Optional." ShrinkLabel="true" '
-            f'{eye("_showFallback","fallback address")} Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n'
-            f'                <MudTextField Immediate="true" @bind-Value="{field}.Key" Label="Server key" '
-            'HelperText="From your host\'s invite code. Optional." ShrinkLabel="true" '
-            f'{eye("_showKey","server key")} Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n')
+            f'{eye("_showFallback","fallback address")} Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n')
+        # The server password (27S): friends type it, so it's a short AdjectiveNoun#1234 and capital letters don't matter.
+        password=(f'                <MudTextField Immediate="true" @bind-Value="{field}.Key" Label="Password" '
+            'HelperText="From your host. Capital letters don\'t matter." ShrinkLabel="true" '
+            f'{eye("_showKey","password")} Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n')
+        # Adding a server takes just Server and Password; the fallback comes from the domain (Edit still shows it).
+        replace(path,tail,tail+(password if dialog=="ServerAddDialog" else fallback+password))
         replace(path,"    private bool _showAddress;\n","    private bool _showAddress, _showFallback, _showKey;\n")
         replace(path,f"        {field}.IpAddress = {field}.IpAddress.Trim();\n",
                 f"        {field}.IpAddress = {field}.IpAddress.Trim();\n"
                 f"        {field}.FallbackAddress = PandipakInvite.Clean({field}.FallbackAddress ?? \"\");\n"
                 f"        {field}.Key = ({field}.Key ?? \"\").Trim();\n")
+    # Add Server (27S): Server first (a bare domain like example.com becomes tarkov1/tarkov2.<domain>:6969), then
+    # Password, then an optional name. A 1.0.8 PPK1. invite code still works pasted into Server or Password.
     add=ui/"Dialogs/Server/ServerAddDialog.razor"
-    replace(add,'            <MudForm Model="_server" Class="gap-3">\n',
-            '            <MudForm Model="_server" Class="gap-3">\n'
-            '                <MudTextField Immediate="true" T="string" Value="_invite" ValueChanged="ApplyInvite" Label="Invite code" '
-            'HelperText="@(_inviteOk ? "Invite code accepted. The fields below are filled in." : "Paste the code your host sent you. It fills in everything below.")" '
-            'ShrinkLabel="true" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"/>\n')
-    replace(add,"    private bool _showAddress, _showFallback, _showKey;\n",
-            "    private bool _showAddress, _showFallback, _showKey, _inviteOk;\n"
-            "    private string _invite = \"\";\n\n"
-            "    private void ApplyInvite(string value)\n    {\n        _invite = value;\n"
-            "        var invite = PandipakInvite.Parse(value);\n        _inviteOk = invite is not null;\n"
-            "        if (invite is null) return;\n"
-            "        _server.Name = invite.Name;\n        _server.IpAddress = invite.Main;\n"
-            "        _server.FallbackAddress = invite.Fallback;\n        _server.Key = invite.Key;\n    }\n")
+    text=add.read_text(encoding="utf-8-sig")
+    name_line=next(l for l in text.split("\n") if '@bind-Value="_server.Name"' in l)+"\n"
+    replace(add,name_line,"")
+    replace(add,'Label="Password" HelperText="From your host. Capital letters don\'t matter." ShrinkLabel="true" '
+            +eye("_showKey","password")+' Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n',
+            'Label="Password" HelperText="From your host. Capital letters don\'t matter." ShrinkLabel="true" '
+            +eye("_showKey","password")+' Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n'
+            +'                <MudTextField Immediate="true" @bind-Value="_server.Name" Label="@(LocaleHelper.Get("server_add_name"))" '
+            'HelperText="Optional. Shown on the server card." ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n')
+    replace(add,'Label="@(LocaleHelper.Get("server_add_address"))" HelperText="@(LocaleHelper.Get("server_add_address_help"))" ShrinkLabel="true" Placeholder="127.0.0.1:6969" ',
+            'Label="Server" HelperText="Your host\'s domain, like example.com. An address like 127.0.0.1:6969 works too." ShrinkLabel="true" Placeholder="example.com" ')
+    replace(add,"    private bool CanSubmit => !string.IsNullOrWhiteSpace(_server.Name) && !string.IsNullOrWhiteSpace(_server.IpAddress);",
+            "    private bool CanSubmit => !string.IsNullOrWhiteSpace(_server.IpAddress) || PandipakInvite.Parse(_server.Key) is not null;")
+    replace(add,"        _server.Key = (_server.Key ?? \"\").Trim();\n",
+            "        _server.Key = (_server.Key ?? \"\").Trim();\n        PandipakInvite.Expand(_server);\n")
     shutil.copy2(source/"LICENSE.md",ui/"wwwroot/UPSTREAM-LICENSE.txt")
     subprocess.run([dotnet,"publish",ui/"SPTushonka.Launcher.csproj","-c","Release","-r","win-x64",
                     "--self-contained","true","-p:PublishSingleFile=true","-p:SptVersion=4.1.6",
