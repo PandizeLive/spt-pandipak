@@ -17,7 +17,7 @@ def build(source, out, dotnet, packages=None):
                         ignore=shutil.ignore_patterns("bin","obj"))
     shutil.copy2(source/"Build.props",tree/"Build.props")
     ui=tree/"SPTushonka.Launcher"
-    for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs","PandipakColors.cs","PandipakColorDialog.razor","SptChange.cs"):
+    for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs","PandipakColors.cs","PandipakColorDialog.razor","SptChange.cs","PandipakAddress.razor"):
         shutil.copy2(HERE/name,ui/name)
     (ui/"App.razor").write_text("<PandipakPanel><Routes/></PandipakPanel>\n",encoding="utf8")
     def replace(path, old, new):
@@ -66,6 +66,27 @@ def build(source, out, dotnet, packages=None):
             '    protected override void OnInitialized()\n    {\n        base.OnInitialized();\n'
             '        PandipakColors.Changed += ColorsChanged;\n'
             '        _ = PandipakColors.Load(HttpHelper);\n')
+    # The server address stays hidden behind an eye icon (owner, 27M): on the server cards, the remove dialog and the
+    # add/edit fields. The launcher log names the address only with debug logging on.
+    replace(ui/"Components/Home/ServerCardComponent.razor",
+            '<MudText Typo="Typo.h6" Class="text-overflow card-mono no-pointers no-select">@Server.IpAddress</MudText>',
+            '<PandipakAddress Value="@Server.IpAddress" Class="no-pointers"/>')
+    replace(ui/"Dialogs/Server/ServerRemoveDialog.razor",
+            '<MudText Typo="Typo.body2" Class="card-mono">@Server.IpAddress</MudText>',
+            '<PandipakAddress Value="@Server.IpAddress" Typo="Typo.body2"/>')
+    for dialog,field in (("ServerAddDialog","_server"),("ServerEditDialog","Server")):
+        path=ui/f"Dialogs/Server/{dialog}.razor"
+        replace(path,f'<MudTextField Immediate="true" @bind-Value="{field}.IpAddress" ',
+                f'<MudTextField Immediate="true" @bind-Value="{field}.IpAddress" InputType="@(_showAddress ? InputType.Text : InputType.Password)" '
+                'Adornment="Adornment.End" AdornmentIcon="@(_showAddress ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)" '
+                'AdornmentAriaLabel="@(_showAddress ? "Hide address" : "Show address")" OnAdornmentClick="() => _showAddress = !_showAddress" ')
+        replace(path,'@code {\n','@code {\n    private bool _showAddress;\n')
+    replace(tree/"SPTushonka.Core/Helpers/GameHelper.cs",
+            '_logger.LogInformation("Server: {server}", _stateHelper.SelectedServer?.IpAddress);',
+            '_logger.LogDebug("Server: {server}", _stateHelper.SelectedServer?.IpAddress);')
+    replace(tree/"SPTushonka.Core/Helpers/StateHelper.cs",
+            'logger.LogInformation("Logged out of server {SelectedServerIpAddress} and disposed", SelectedServer?.IpAddress ?? "Unknown");',
+            'logger.LogInformation("Logged out of the server and disposed");')
     shutil.copy2(source/"LICENSE.md",ui/"wwwroot/UPSTREAM-LICENSE.txt")
     subprocess.run([dotnet,"publish",ui/"SPTushonka.Launcher.csproj","-c","Release","-r","win-x64",
                     "--self-contained","true","-p:PublishSingleFile=true","-p:SptVersion=4.1.6",

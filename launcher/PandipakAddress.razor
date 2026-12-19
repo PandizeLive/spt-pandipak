@@ -1,0 +1,20 @@
+@namespace SPTarkov.Launcher
+@* A server address, hidden until the eye is clicked (owner, 27M): the group's server is a home address now. *@
+<div class="d-flex align-center gap-1" style="min-width:0">
+    <MudText Typo="@Typo" Class="@($"text-overflow card-mono no-select {Class}")">@(shown ? Value : Mask)</MudText>
+    <span class="pp-eye" @onclick:stopPropagation="true">
+        <MudTooltip Color="Color.Dark" Arrow="false" Inline="true" Placement="Placement.Top" ShowOnHover="true" ShowOnFocus="false" ShowOnClick="false"
+                    Text="@(shown ? "Hide address" : "Show address")">
+            <MudIconButton Icon="@(shown ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)" Color="Color.Inherit" Size="Size.Small"
+                           aria-label="@(shown ? "Hide address" : "Show address")" OnClick="() => shown = !shown"/>
+        </MudTooltip>
+    </span>
+</div>
+<style>.pp-eye{pointer-events:auto}</style>
+@code {
+    internal const string Mask = "••••••••:••••";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public Typo Typo { get; set; } = Typo.h6;
+    [Parameter] public string Class { get; set; } = "";
+    bool shown;
+}
