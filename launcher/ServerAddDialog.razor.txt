@@ -1,0 +1,112 @@
+@inject ISnackbar Snackbar
+@inject LocaleHelper LocaleHelper
+
+@* Pandipak (27T): one invite code from the host fills in everything. Server + Password stays under Advanced. *@
+<MudDialog Class="form-dialog mud-background-gray border-2 border-solid mud-border-lines-default">
+    <DialogContent>
+        <div class="d-flex flex-column gap-3">
+            <div class="d-flex align-center gap-3">
+                <div class="dialog-header-icon" style="@ServerIconStyle">
+                    <MudIcon Icon="@Icons.Material.Filled.Dns" Color="Color.Inherit"/>
+                </div>
+                <MudText Typo="Typo.h6">@(LocaleHelper.Get("server_add_title"))</MudText>
+            </div>
+
+            <MudText>@(_advanced ? "Type the server and password from your host." : "Type the invite code your host sent you.")</MudText>
+
+            <MudForm Model="_server" Class="gap-3">
+                @if (!_advanced)
+                {
+                    <MudTextField Immediate="true" T="string" @bind-Value="_invite" Label="Invite code" HelperText="Like RustyOtter#4821. Capital letters don't matter." ShrinkLabel="true" Placeholder="RustyOtter#4821" InputType="@(_showInvite ? InputType.Text : InputType.Password)" Adornment="Adornment.End" AdornmentIcon="@(_showInvite ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)" AdornmentAriaLabel="@(_showInvite ? "Hide invite code" : "Show invite code")" OnAdornmentClick="() => _showInvite = !_showInvite" Disabled="_busy" Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>
+                }
+                else
+                {
+                    <MudTextField Immediate="true" @bind-Value="_server.IpAddress" Label="Server" HelperText="Your host's domain, like example.com. An address like 127.0.0.1:6969 works too." ShrinkLabel="true" Placeholder="example.com" InputType="@(_showAddress ? InputType.Text : InputType.Password)" Adornment="Adornment.End" AdornmentIcon="@(_showAddress ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)" AdornmentAriaLabel="@(_showAddress ? "Hide address" : "Show address")" OnAdornmentClick="() => _showAddress = !_showAddress" Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>
+                    <MudTextField Immediate="true" @bind-Value="_server.Key" Label="Password" HelperText="From your host. Capital letters don't matter." ShrinkLabel="true" InputType="@(_showKey ? InputType.Text : InputType.Password)" Adornment="Adornment.End" AdornmentIcon="@(_showKey ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)" AdornmentAriaLabel="@(_showKey ? "Hide password" : "Show password")" OnAdornmentClick="() => _showKey = !_showKey" Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>
+                }
+                <MudTextField Immediate="true" @bind-Value="_server.Name" Label="@(LocaleHelper.Get("server_add_name"))" HelperText="Optional. Shown on the server card." ShrinkLabel="true" Disabled="_busy" Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>
+            </MudForm>
+
+            @if (_error is not null)
+            {
+                <MudText Color="Color.Error" Typo="Typo.body2">@_error</MudText>
+            }
+
+            <div class="mt-2 d-flex align-center gap-2">
+                <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" Disabled="_busy" OnClick="ToggleAdvanced">@(_advanced ? "Invite code" : "Advanced")</MudButton>
+                <MudSpacer/>
+                <MudButton Class="mud-button-border-copy border-2 border-solid mud-button-inner-text-copy" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanSubmit)" OnClick="Submit">@(_busy ? "Checking…" : LocaleHelper.Get("server_add_confirm"))</MudButton>
+                <MudButton Class="mud-button-border-copy border-2 border-solid mud-button-inner-text-copy" Variant="Variant.Filled" Color="Color.Default" Disabled="_busy" OnClick="Cancel">@(LocaleHelper.Get("server_add_cancel"))</MudButton>
+            </div>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    private bool _showAddress, _showKey, _showInvite, _advanced, _busy;
+    private string _invite = "";
+    private string? _error;
+    private Server _server = new();
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private bool CanSubmit => !_busy && (_advanced
+        ? !string.IsNullOrWhiteSpace(_server.IpAddress) || PandipakInvite.Parse(_server.Key) is not null
+        : !string.IsNullOrWhiteSpace(_invite));
+
+    // Matches the tint the server card icon gets in the listing.
+    private string ServerIconStyle => $"color: {ModPageVisual.GetColor($"{_server.Name}|{_server.IpAddress}")};";
+
+    private void ToggleAdvanced()
+    {
+        _advanced = !_advanced;
+        _error = null;
+    }
+
+    private async Task SubmitOnEnter(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && CanSubmit)
+        {
+            await Submit();
+        }
+    }
+
+    private async Task Submit()
+    {
+        _error = null;
+        if (!_advanced && PandipakInvite.Parse(_invite) is null)
+        {
+            _busy = true;
+            StateHasChanged();
+            var joined = await PandipakJoin.Redeem(_invite);
+            _busy = false;
+            if (joined is null)
+            {
+                _error = "That invite code didn't work. Check it, or ask your host for a new one.";
+                return;
+            }
+            _server.IpAddress = joined.Main;
+            _server.FallbackAddress = joined.Fallback;
+            _server.Key = joined.Key;
+            if (string.IsNullOrWhiteSpace(_server.Name)) _server.Name = "Pandipak";
+        }
+        else
+        {
+            if (!_advanced) _server.Key = _invite;      // a 1.0.8 PPK1. invite code
+            _server.IpAddress = (_server.IpAddress ?? "").Replace("https://", "").Trim();
+            _server.FallbackAddress = PandipakInvite.Clean(_server.FallbackAddress ?? "");
+            _server.Key = (_server.Key ?? "").Trim();
+            PandipakInvite.Expand(_server);
+        }
+
+        _server.ServerId = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
+        Snackbar.Add(LocaleHelper.Get("server_add_success"), Severity.Success);
+        MudDialog.Close(DialogResult.Ok(_server));
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+
+}

@@ -1,0 +1,10 @@
+# Deploy with: wrangler deploy   (or paste invite-lookup.js into the Cloudflare dashboard)
+# The KV namespace id is the host's own; keep this file's id field filled only in the host's private copy.
+name = "invite-lookup"
+main = "invite-lookup.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "INVITES"
+id = "<your KV namespace id>"

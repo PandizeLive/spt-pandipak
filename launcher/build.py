@@ -17,7 +17,7 @@ def build(source, out, dotnet, packages=None):
                         ignore=shutil.ignore_patterns("bin","obj"))
     shutil.copy2(source/"Build.props",tree/"Build.props")
     ui=tree/"SPTushonka.Launcher"
-    for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs","PandipakColors.cs","PandipakColorDialog.razor","SptChange.cs","PandipakAddress.razor","PandipakInvite.cs"):
+    for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs","PandipakColors.cs","PandipakColorDialog.razor","SptChange.cs","PandipakAddress.razor","PandipakInvite.cs","PandipakJoin.cs"):
         shutil.copy2(HERE/name,ui/name)
     (ui/"App.razor").write_text("<PandipakPanel><Routes/></PandipakPanel>\n",encoding="utf8")
     def replace(path, old, new):
@@ -163,7 +163,7 @@ def build(source, out, dotnet, packages=None):
             f'{eye("_showFallback","fallback address")} Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n')
         # The server password (27S): friends type it, so it's a short AdjectiveNoun#1234 and capital letters don't matter.
         password=(f'                <MudTextField Immediate="true" @bind-Value="{field}.Key" Label="Password" '
-            'HelperText="From your host. Capital letters don\'t matter." ShrinkLabel="true" '
+            'HelperText="Filled in by an invite code, or the password from your host." ShrinkLabel="true" '
             f'{eye("_showKey","password")} Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n')
         # Adding a server takes just Server and Password; the fallback comes from the domain (Edit still shows it).
         replace(path,tail,tail+(password if dialog=="ServerAddDialog" else fallback+password))
@@ -178,9 +178,9 @@ def build(source, out, dotnet, packages=None):
     text=add.read_text(encoding="utf-8-sig")
     name_line=next(l for l in text.split("\n") if '@bind-Value="_server.Name"' in l)+"\n"
     replace(add,name_line,"")
-    replace(add,'Label="Password" HelperText="From your host. Capital letters don\'t matter." ShrinkLabel="true" '
+    replace(add,'Label="Password" HelperText="Filled in by an invite code, or the password from your host." ShrinkLabel="true" '
             +eye("_showKey","password")+' Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n',
-            'Label="Password" HelperText="From your host. Capital letters don\'t matter." ShrinkLabel="true" '
+            'Label="Password" HelperText="Filled in by an invite code, or the password from your host." ShrinkLabel="true" '
             +eye("_showKey","password")+' Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n'
             +'                <MudTextField Immediate="true" @bind-Value="_server.Name" Label="@(LocaleHelper.Get("server_add_name"))" '
             'HelperText="Optional. Shown on the server card." ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="SubmitOnEnter"/>\n')
@@ -190,6 +190,9 @@ def build(source, out, dotnet, packages=None):
             "    private bool CanSubmit => !string.IsNullOrWhiteSpace(_server.IpAddress) || PandipakInvite.Parse(_server.Key) is not null;")
     replace(add,"        _server.Key = (_server.Key ?? \"\").Trim();\n",
             "        _server.Key = (_server.Key ?? \"\").Trim();\n        PandipakInvite.Expand(_server);\n")
+    # Add Server (27T): one invite code; the 27S Server + Password fields move under Advanced. Our own dialog replaces the
+    # patched one, so the edits above still prove the upstream file is the one we expect.
+    shutil.copyfile(HERE/"ServerAddDialog.razor.txt",add)
     shutil.copy2(source/"LICENSE.md",ui/"wwwroot/UPSTREAM-LICENSE.txt")
     subprocess.run([dotnet,"publish",ui/"SPTushonka.Launcher.csproj","-c","Release","-r","win-x64",
                     "--self-contained","true","-p:PublishSingleFile=true","-p:SptVersion=4.1.6",
