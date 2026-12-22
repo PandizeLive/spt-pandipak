@@ -1,4 +1,6 @@
 @namespace SPTarkov.Launcher
+@implements IDisposable
+@inject NavigationManager Navigation
 @if (fresh)
 {
     <main class="pp-welcome">
@@ -30,13 +32,15 @@ else
     <div class="pp-toolbar">
         <button class="pp-button @(available || change is not null ? "pp-gold" : "")" disabled="@busy"
                 @onclick="Primary">@(change is not null ? $"Change to SPT {change.To}" : available ? $"Update Pandipak · {version}" : "Check for updates")</button>
+        <button class="pp-button @(reading ? "pp-gold" : "")" aria-pressed="@(reading ? "true" : "false")" @onclick="() => reading = !reading">Changelog</button>
         @if (launcherUpdate is not null)
         {
             <button class="pp-button pp-gold" disabled="@busy" @onclick="UpdateLauncher">Update launcher · @launcherUpdate.Version</button>
         }
         <div class="pp-status"><span role="status" title="@message" class="@(working ? "pp-line" : "")">@message</span>@Bar</div>
     </div>
-    <div class="pp-game" inert="@(applying || change is not null)">@ChildContent</div>
+    <div class="pp-game @(reading ? "pp-reading" : "")" inert="@(applying || change is not null)">@ChildContent</div>
+    @if (reading) { <PandipakChangelogPanel/> }
 }
 <style>
     .pp-toolbar{position:absolute;top:5px;left:74px;right:16px;height:40px;display:flex;align-items:center;gap:4px;z-index:3;font:13px Roboto,Arial,sans-serif}
@@ -51,6 +55,7 @@ else
     @@keyframes pp-slide{from{margin-left:0}to{margin-left:70%}}
     .pp-welcome .pp-bar{margin-top:10px}
     .pp-game .mud-main-content{padding-top:50px!important}
+    .pp-reading .mud-main-content{visibility:hidden}
     .pp-button{background:#262326;color:#eee;border:1px solid #514c48;border-radius:3px;padding:6px 13px;cursor:pointer;font:600 14px Roboto,Arial,sans-serif}
     .pp-button:disabled{opacity:.62;cursor:default}
     .pp-gold,.pp-install{border:2px solid #e0b95e;box-shadow:0 0 9px #c2974090;color:#f5d58a}
@@ -63,6 +68,8 @@ else
     [Parameter] public RenderFragment? ChildContent { get; set; }
     bool fresh = !Pandipak.Managed && !File.Exists(Pandipak.Receipt);
     bool busy, applying, available;
+    // The changelog covers the page area; a click on the side bar goes back to a page.
+    bool reading;
     LauncherUpdate.Release? launcherUpdate;
     // 27J: the SPT version this folder plays, and the change to the group's version when they differ.
     SptChange.Plan? change;
@@ -82,6 +89,9 @@ else
         }</text>;
     static int Percent(double value) => (int)Math.Floor(Math.Clamp(value,0,1)*100);
     IProgress<Pandipak.Status> Progress() => new Progress<Pandipak.Status>(s=>{_ = InvokeAsync(()=>{if (!working) return; message=s.Text; done=s.Done; StateHasChanged();});});
+    protected override void OnInitialized() => Navigation.LocationChanged += Moved;
+    void Moved(object? sender, LocationChangedEventArgs e) { if (reading) { reading=false; _ = InvokeAsync(StateHasChanged); } }
+    public void Dispose() => Navigation.LocationChanged -= Moved;
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;

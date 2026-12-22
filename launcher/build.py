@@ -17,13 +17,17 @@ def build(source, out, dotnet, packages=None):
                         ignore=shutil.ignore_patterns("bin","obj"))
     shutil.copy2(source/"Build.props",tree/"Build.props")
     ui=tree/"SPTushonka.Launcher"
-    for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs","PandipakColors.cs","PandipakColorDialog.razor","SptChange.cs","PandipakAddress.razor","PandipakInvite.cs","PandipakJoin.cs"):
+    for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs","PandipakColors.cs","PandipakColorDialog.razor","SptChange.cs","PandipakAddress.razor","PandipakInvite.cs","PandipakJoin.cs",
+                 "PandipakChangelog.cs","PandipakChangelogPanel.razor"):
         shutil.copy2(HERE/name,ui/name)
     (ui/"App.razor").write_text("<PandipakPanel><Routes/></PandipakPanel>\n",encoding="utf8")
+    shutil.copy2(HERE/"pandipakChangelog.js",ui/"wwwroot/js/scripts/pandipakChangelog.js")
     def replace(path, old, new):
         data=path.read_text(encoding="utf-8-sig")
         if data.count(old)!=1: raise ValueError("Upstream source changed: "+str(path))
         path.write_text(data.replace(old,new),encoding="utf8")
+    replace(ui/"wwwroot/js/app.js","    '/js/scripts/userTabset.js',\n",
+            "    '/js/scripts/userTabset.js',\n    '/js/scripts/pandipakChangelog.js',\n")
     replace(ui/"Launcher.cs","        SetNvidiaLinuxEnv();",
             "        if (!Pandipak.SelectInstallation(args)) return;\n        SetNvidiaLinuxEnv();")
     replace(ui/"Helpers/TitleHelper.cs",'"SPT Launcher"','"SPTpp Launcher"')
