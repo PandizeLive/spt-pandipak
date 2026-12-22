@@ -654,6 +654,7 @@
 ## Bug Fixes
 
 - PMCs with **visors or glasses** react at normal speed again. They counted their own glass as a window.
+- The **Field Office** screen shows its own icon and only its own upgrades, not the Intelligence Center's.
 
 # v1.3.49 | Bridges and The Plug's Weapons | 2026-12-06
 
