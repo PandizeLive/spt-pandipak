@@ -8,6 +8,7 @@
 
 - **1.2.0:** this **Changelog**. One entry per day, newest first.
 - **1.3.0:** changes that are **new to you** get a purple star, and a tag marks the version you last played.
+- **1.3.1:** each day has its **own card**. Picking an **SPT 5.0** folder now tells you to install SPT 4.1.
 
 ## Balance
 
