@@ -7,6 +7,7 @@
 ### Launcher
 
 - **1.2.0:** this **Changelog**. One entry per day, newest first.
+- **1.3.0:** changes that are **new to you** get a purple star, and a tag marks the version you last played.
 
 ## Balance
 
