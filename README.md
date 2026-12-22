@@ -2,6 +2,8 @@
 
 **[Download SPTpp Launcher for Windows](https://github.com/PandizeLive/spt-pandipak/releases/download/launcher-latest/SPTpp-Launcher.exe)**
 
+> **Install SPT 4.1, not 5.0. Pandipak doesn't support SPT 5.0 yet.** The SPT installer starts on 5.0: pick 4.1 on its Pre-checks page under **Details > Version**, and install into a new, empty folder.
+
 ## One-time setup
 
 Open the EXE and select your SPT player folder (EFT build 40743). If you need SPT, choose the official installer option and use your own Tarkov installation, then select its folder. The group currently plays SPT 4.1.6. If your folder has another SPT version (the official installer now gives 4.1.7), the gold button reads **Change to SPT 4.1.6**. Click it once: the launcher downloads SPT's own release from GitHub (about 150 MB), checks it, and replaces only the files that differ. Files the other version adds are moved to `.msi-player-pack\spt-backup`. When the group moves to a newer SPT, the same button changes your folder to it.

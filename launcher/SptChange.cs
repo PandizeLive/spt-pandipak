@@ -15,6 +15,32 @@ internal static class SptChange
 {
     /// <summary>The SPT version the pack plays when the release index doesn't name one.</summary>
     internal const string DefaultTarget = "4.1.6";
+    /// <summary>The Tarkov build that SPT version runs on. Moving Pandipak to a new SPT changes these two lines.</summary>
+    internal const string GameVersion = "0.16.9.40743";
+    /// <summary>The version to pick in the SPT installer, like 4.1.</summary>
+    internal static string Line => string.Join('.',DefaultTarget.Split('.')[..2]);
+
+    /// <summary>What to tell a player whose folder has a newer Tarkov than Pandipak plays (owner, 30Q), or null.</summary>
+    internal static string? TooNew(string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder)) return null;
+        var exe = Path.Combine(folder,"EscapeFromTarkov.exe");
+        if (!File.Exists(exe)) return null;
+        var game = FileVersionInfo.GetVersionInfo(exe);
+        // GameAssembly.dll is only in the new Tarkov (Unity 6); SPT_Runtime is in every SPT, old or new.
+        if (game.FilePrivatePart <= Version.Parse(GameVersion).Revision && !File.Exists(Path.Combine(folder,"GameAssembly.dll"))) return null;
+        var steps = $"""
+            1. Run the SPT installer and choose a new, empty folder.
+            2. On its Pre-checks page, under Details > Version, pick {Line}. The installer starts on the newest version.
+            3. Choose that new folder here.
+            """;
+        var launcher = Path.Combine(folder,"SPT_Runtime","SPT.Launcher.exe");
+        if (!File.Exists(launcher))
+            return $"This is a normal Tarkov folder without SPT.\n\nChoose the folder where you installed SPT {Line}. If you don't have one yet:\n\n{steps}";
+        var spt = FileVersionInfo.GetVersionInfo(launcher);
+        var name = spt.FileMajorPart > 0 ? $"SPT {spt.FileMajorPart}.{spt.FileMinorPart}" : "a newer SPT";
+        return $"This folder has {name}, which runs on the new Tarkov.\nPandipak needs SPT {Line}.\n\n{steps}";
+    }
     const string Lists = "https://raw.githubusercontent.com/PandizeLive/spt-pandipak/main/spt/";
     const string Official = "https://github.com/SP-Tushonka/build/releases/download/";
     static readonly HttpClient Web = new(){ Timeout = TimeSpan.FromMinutes(30) };

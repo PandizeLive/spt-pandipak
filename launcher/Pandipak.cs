@@ -44,10 +44,12 @@ internal static class Pandipak
 
     static bool ChooseGame(string[] args)
     {
-        var saved = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SPTpp","installation.txt");
+        // SPTPP_INSTALLATION replaces the remembered game folder's file for maintainer tests.
+        var saved = Environment.GetEnvironmentVariable("SPTPP_INSTALLATION") is { Length: > 0 } test ? test
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SPTpp","installation.txt");
         static bool Valid(string? folder) => !string.IsNullOrWhiteSpace(folder)
             && File.Exists(Path.Combine(folder,"EscapeFromTarkov.exe"))
-            && FileVersionInfo.GetVersionInfo(Path.Combine(folder,"EscapeFromTarkov.exe")).FileVersion == "0.16.9.40743"
+            && FileVersionInfo.GetVersionInfo(Path.Combine(folder,"EscapeFromTarkov.exe")).FileVersion == SptChange.GameVersion
             // Any SPT version is accepted here: the panel changes it to the group's version (27J).
             && File.Exists(Path.Combine(folder,"SPT_Runtime","SPT.Launcher.exe"));
         var candidates = new[] {
@@ -57,11 +59,13 @@ internal static class Pandipak
         };
         var game = candidates.FirstOrDefault(Valid);
         bool picked = false;
+        if (game is null && candidates.Select(SptChange.TooNew).FirstOrDefault(text => text is not null) is { } tooNew)
+            MessageBoxW(IntPtr.Zero,tooNew,"SPTpp Launcher",0x30);
         while (!Valid(game))
         {
             const string picker = """
                 Add-Type -AssemblyName System.Windows.Forms
-                $answer = [Windows.Forms.MessageBox]::Show("Do you already have SPT installed?`n`nYes: choose its game folder.`nNo: open the official SPT installer and install it using your own Tarkov copy. SPTpp changes it to the group's SPT version afterwards.", 'SPTpp Launcher', 'YesNoCancel')
+                $answer = [Windows.Forms.MessageBox]::Show("Do you already have SPT installed?`n`nYes: choose its game folder.`nNo: open the official SPT installer and install it using your own Tarkov copy. In the installer, pick version {SPT} under Details > Version, not the newest one.", 'SPTpp Launcher', 'YesNoCancel')
                 if ($answer -eq 'Cancel') { exit }
                 if ($answer -eq 'No') { [Console]::Write(':INSTALL:'); exit }
                 $d = New-Object Windows.Forms.FolderBrowserDialog
@@ -70,7 +74,7 @@ internal static class Pandipak
                 if ($d.ShowDialog() -eq 'OK') { [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); [Console]::Write($d.SelectedPath) }
                 """;
             var psi = new ProcessStartInfo("powershell.exe"){ UseShellExecute=false, CreateNoWindow=true, RedirectStandardOutput=true, StandardOutputEncoding=Encoding.UTF8 };
-            foreach (var arg in new[]{"-NoProfile","-STA","-EncodedCommand",Convert.ToBase64String(Encoding.Unicode.GetBytes(picker))}) psi.ArgumentList.Add(arg);
+            foreach (var arg in new[]{"-NoProfile","-STA","-EncodedCommand",Convert.ToBase64String(Encoding.Unicode.GetBytes(picker.Replace("{SPT}",SptChange.Line)))}) psi.ArgumentList.Add(arg);
             using var process = Process.Start(psi)!;
             game = process.StandardOutput.ReadToEnd();
             process.WaitForExit();
@@ -90,7 +94,7 @@ internal static class Pandipak
             }
             picked = true;
             if (!Valid(game))
-                MessageBoxW(IntPtr.Zero,"Choose the folder containing SPT and EscapeFromTarkov.exe build 40743.","SPTpp Launcher",0x30);
+                MessageBoxW(IntPtr.Zero,SptChange.TooNew(game) ?? $"Choose the folder where you installed SPT {SptChange.Line}. It contains EscapeFromTarkov.exe and SPT_Runtime.","SPTpp Launcher",0x30);
         }
         if (picked)
         {
