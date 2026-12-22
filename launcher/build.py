@@ -18,7 +18,7 @@ def build(source, out, dotnet, packages=None):
     shutil.copy2(source/"Build.props",tree/"Build.props")
     ui=tree/"SPTushonka.Launcher"
     for name in ("Pandipak.cs","PandipakPanel.razor","LauncherUpdate.cs","PandipakColors.cs","PandipakColorDialog.razor","SptChange.cs","PandipakAddress.razor","PandipakInvite.cs","PandipakJoin.cs",
-                 "PandipakChangelog.cs","PandipakChangelogPanel.razor"):
+                 "PandipakChangelog.cs","PandipakChangelogPanel.razor","PandipakPlayed.cs"):
         shutil.copy2(HERE/name,ui/name)
     (ui/"App.razor").write_text("<PandipakPanel><Routes/></PandipakPanel>\n",encoding="utf8")
     shutil.copy2(HERE/"pandipakChangelog.js",ui/"wwwroot/js/scripts/pandipakChangelog.js")
@@ -47,6 +47,15 @@ def build(source, out, dotnet, packages=None):
             '            {\n'
             '                <MudText Typo="Typo.h6">FT: @fieldTokens</MudText>\n'
             '            }')
+    # The changelog highlights what is new since the player last started the game.
+    replace(ui/"Pages/Profile.razor",
+            "        // If enabled, remember this server/profile so",
+            "        PandipakPlayed.Started(StateHelper.SelectedProfile?.ProfileId);\n\n"
+            "        // If enabled, remember this server/profile so")
+    replace(ui/"Pages/Profile.razor",
+            '            Snackbar.Add(LocaleHelper.Get("profile_page_game_closed"), Severity.Info);\n        }\n',
+            '            Snackbar.Add(LocaleHelper.Get("profile_page_game_closed"), Severity.Info);\n        }\n\n'
+            '        PandipakPlayed.Closed();\n')
     # A player's own colour (Pandipak Field Perks 21L): the profile icon uses the colour the server holds, and an
     # eyedropper beside it opens a colour wheel. A server without Field Perks keeps the stock seeded colours.
     card=ui/"Components/Profiles/ProfileCardComponent.razor"

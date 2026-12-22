@@ -1,6 +1,7 @@
 @namespace SPTarkov.Launcher
 @implements IAsyncDisposable
 @inject IJSRuntime Js
+@inject SPTarkov.Core.Helpers.StateHelper State
 <section class="pp-changelog" @ref="panel" tabindex="-1" aria-label="Changelog">
     @if (entries is null)
     {
@@ -9,11 +10,15 @@
     }
     else
     {
+        @if (count > 0)
+        {
+            <p class="pp-since"><b>★ @count @(count == 1 ? "change is" : "changes are") new to you</b> since you last played (@last!.Version).</p>
+        }
         @foreach (var (entry, i) in entries.Take(shown).Select((e, i) => (e, i)))
         {
             <article @key="entry.Version">
-                <h2><span class="pp-version">@entry.Version</span><span>@entry.Name</span>@if (i == 0) { <span class="pp-latest">LATEST</span> }<time>@entry.Date</time></h2>
-                @((MarkupString)entry.Html)
+                <h2><span class="pp-version">@entry.Version</span><span>@entry.Name</span>@if (i == 0) { <span class="pp-latest">LATEST</span> }@if (entry.Lines.Any(l => IsNew(entry,l))) { <span class="pp-latest pp-tonew">★ NEW TO YOU</span> }@if (last?.Day == entry.Day) { <span class="pp-latest pp-last">YOU LAST PLAYED@(last.Version == entry.Version ? "" : " "+last.Version)</span> }<time>@entry.Date</time></h2>
+                @((MarkupString)PandipakChangelog.Html(entry, l => IsNew(entry,l)))
             </article>
         }
         @if (shown >= entries.Count) { <p class="pp-note">That's every update.</p> }
@@ -26,6 +31,10 @@
     .pp-changelog h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;margin:0;color:#fff;font:700 23px/1.3 Roboto,Arial,sans-serif}
     .pp-version{color:#e0b95e}
     .pp-latest{align-self:center;padding:2px 7px;border-radius:3px;background:#e0b95e;color:#1b1a1c;font-size:11px;letter-spacing:.06em}
+    .pp-tonew{background:#b388ff}
+    .pp-last{background:none;box-shadow:inset 0 0 0 1px #a5a09b;color:#d6d3d0}
+    .pp-since{margin:12px 0 0;padding:7px 12px;border-left:3px solid #b388ff;background:rgba(179,136,255,.13)}
+    .pp-since b{color:#cdb0ff}
     .pp-changelog time{margin-left:auto;color:#a5a09b;font-size:14px;font-weight:400}
     .pp-changelog h3{display:flex;align-items:center;gap:8px;margin:16px 0 6px;padding-bottom:3px;border-bottom:1px solid;font:700 17px/1.4 Roboto,Arial,sans-serif}
     .pp-changelog h3 span{width:18px;text-align:center}
@@ -35,6 +44,8 @@
     .pp-changelog ul{margin:0 0 0 8px;padding-left:20px;list-style:disc}
     .pp-changelog li{margin:2px 0}
     .pp-changelog li::marker{color:#8d8883}
+    .pp-changelog li.pp-fresh{list-style-type:"★  ";background:linear-gradient(90deg,rgba(179,136,255,.17),rgba(179,136,255,.03));border-radius:3px;margin-left:-6px;padding-left:6px}
+    .pp-changelog li.pp-fresh::marker{color:#b388ff;font-size:12px}
     .pp-changelog b{color:#fff;font-weight:700}
     .pp-changelog i{color:#a5a09b}
     .pp-note{margin:18px 0;color:#a5a09b}
@@ -43,6 +54,18 @@
     // The latest update and the one below it; reaching the last one shown adds the next.
     int shown = 2, watched;
     static List<PandipakChangelog.Entry>? entries;
+    // What this player last played decides which lines are new to them; the profile in use, or the last one that played.
+    PandipakPlayed.Record? last;
+    int count;
+    bool IsNew(PandipakChangelog.Entry entry, string line) => PandipakPlayed.IsNew(last,entry,line);
+    void Mark()
+    {
+        if (entries is null) return;
+        var profile=State.SelectedProfile?.ProfileId;
+        last=PandipakPlayed.Last(profile,entries);
+        count=entries.Sum(e => e.Lines.Count(l => IsNew(e,l)));
+        PandipakPlayed.Opened(profile);
+    }
     bool error;
     ElementReference panel;
     DotNetObjectReference<PandipakChangelogPanel>? self;
@@ -51,8 +74,11 @@
     {
         error=false;
         // Text from an earlier open stays up while a newer copy loads.
+        entries ??= PandipakChangelog.Entries;
+        Mark();
         try { entries=await PandipakChangelog.Load(); }
         catch(Exception) { error=true; }
+        Mark();
     }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

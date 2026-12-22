@@ -1,6 +1,7 @@
 @namespace SPTarkov.Launcher
 @implements IDisposable
 @inject NavigationManager Navigation
+@inject SPTarkov.Core.Helpers.StateHelper State
 @if (fresh)
 {
     <main class="pp-welcome">
@@ -32,7 +33,7 @@ else
     <div class="pp-toolbar">
         <button class="pp-button @(available || change is not null ? "pp-gold" : "")" disabled="@busy"
                 @onclick="Primary">@(change is not null ? $"Change to SPT {change.To}" : available ? $"Update Pandipak · {version}" : "Check for updates")</button>
-        <button class="pp-button @(reading ? "pp-gold" : "")" aria-pressed="@(reading ? "true" : "false")" @onclick="() => reading = !reading">Changelog</button>
+        <button class="pp-button @(reading ? "pp-gold" : "")" aria-pressed="@(reading ? "true" : "false")" @onclick="() => reading = !reading">Changelog @if (unread && !reading) { <span class="pp-badge">NEW</span> }</button>
         @if (launcherUpdate is not null)
         {
             <button class="pp-button pp-gold" disabled="@busy" @onclick="UpdateLauncher">Update launcher · @launcherUpdate.Version</button>
@@ -45,6 +46,7 @@ else
 <style>
     .pp-toolbar{position:absolute;top:5px;left:74px;right:16px;height:40px;display:flex;align-items:center;gap:4px;z-index:3;font:13px Roboto,Arial,sans-serif}
     .pp-toolbar span,.pp-welcome [role=status]{color:#ccc;font-size:13px;overflow-wrap:anywhere}
+    .pp-toolbar .pp-badge{margin-left:4px;padding:1px 6px;border-radius:3px;background:#b388ff;color:#1b1a1c;font-size:11px;font-weight:700;letter-spacing:.05em}
     .pp-status{flex:1;min-width:0;margin-left:7px;display:flex;flex-direction:column;justify-content:center;gap:5px;max-height:40px}
     .pp-toolbar span{overflow:auto;max-height:40px}
     .pp-toolbar span.pp-line{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:16px}
@@ -70,6 +72,9 @@ else
     bool busy, applying, available;
     // The changelog covers the page area; a click on the side bar goes back to a page.
     bool reading;
+    // Something in the changelog is new to this player and not opened yet.
+    bool unread;
+    void Unread() => _ = InvokeAsync(()=>{ unread=PandipakPlayed.Unread(State.SelectedProfile?.ProfileId); StateHasChanged(); });
     LauncherUpdate.Release? launcherUpdate;
     // 27J: the SPT version this folder plays, and the change to the group's version when they differ.
     SptChange.Plan? change;
@@ -89,9 +94,9 @@ else
         }</text>;
     static int Percent(double value) => (int)Math.Floor(Math.Clamp(value,0,1)*100);
     IProgress<Pandipak.Status> Progress() => new Progress<Pandipak.Status>(s=>{_ = InvokeAsync(()=>{if (!working) return; message=s.Text; done=s.Done; StateHasChanged();});});
-    protected override void OnInitialized() => Navigation.LocationChanged += Moved;
-    void Moved(object? sender, LocationChangedEventArgs e) { if (reading) { reading=false; _ = InvokeAsync(StateHasChanged); } }
-    public void Dispose() => Navigation.LocationChanged -= Moved;
+    protected override void OnInitialized() { Navigation.LocationChanged += Moved; PandipakPlayed.Changed += Unread; }
+    void Moved(object? sender, LocationChangedEventArgs e) { reading=false; Unread(); }
+    public void Dispose() { Navigation.LocationChanged -= Moved; PandipakPlayed.Changed -= Unread; }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
@@ -125,6 +130,8 @@ else
         try { launcherUpdate=await LauncherUpdate.Check(); }
         catch(Exception) { launcherUpdate=null; message=(message+" · Could not check launcher version").TrimStart(' ', '·'); }
         finally{ busy=false; StateHasChanged(); }
+        try { await PandipakChangelog.Load(); Unread(); }
+        catch(Exception) { /* the Changelog page itself says when it can't load */ }
     }
     async Task UpdateLauncher()
     {

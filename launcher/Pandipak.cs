@@ -25,6 +25,8 @@ internal static class Pandipak
     internal record BaseKit(string Url, string Sha256, string Receipt);
     /// <summary>One line of progress. Done is 0..1 for the bar, or null when the length is unknown.</summary>
     internal record Status(string Text, double? Done = null);
+    /// <summary>The pack version in this folder, known after Check. A host-managed folder counts as the latest.</summary>
+    internal static string? Installed { get; private set; }
     static readonly HttpClient Web = new(){ Timeout = TimeSpan.FromMinutes(30) };
 
     [DllImport("user32.dll", CharSet=CharSet.Unicode)]
@@ -110,6 +112,7 @@ internal static class Pandipak
         var index = await Web.GetFromJsonAsync<Index>(Releases+"/latest/download/Pandipak-index.json")
             ?? throw new InvalidDataException("Empty release index.");
         var steps = new Dictionary<string,Step>();
+        var versions = new Dictionary<string,string>();
         string? latest = null;
         foreach (var release in index.Releases)
         {
@@ -119,12 +122,15 @@ internal static class Pandipak
                 if (!Regex.IsMatch(line,@"\A[0-9a-f]{64}( [0-9a-f]{64}){2}\z")) throw new InvalidDataException("Invalid release metadata.");
                 var parts = line.Split(' ');
                 steps.Add(parts[0], new(release.Tag,parts[1],parts[2]));
+                versions[parts[1]] = Regex.Replace(release.Tag,@"\Acatchup-",""); // a catch-up kit ends at that version
                 if (release.Tag == index.Latest) latest = parts[1];
             }
         }
         if (latest is null) throw new InvalidDataException("The latest pack version is missing.");
+        Installed = Managed ? index.Latest : null;
         if (Managed) return new(index.Latest, []);
         var current = await Hash(Receipt);
+        Installed = current == latest ? index.Latest : versions.GetValueOrDefault(current);
         var path = new List<Step>();
         while (current != latest)
         {
