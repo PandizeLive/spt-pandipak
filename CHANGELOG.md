@@ -1,6 +1,6 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
-# v1.6.2 | XP Report Totals and Cultist Circle | 2026-12-22
+# v1.6.3 | No More Menu Freeze, XP Report and Cultist Circle | 2026-12-22
 
 ## New
 
@@ -19,6 +19,8 @@
 ## Bug Fixes
 
 - The raid-end **XP report** counts Field Perks and Raid Difficulty XP, so the total and level bar show what you really got.
+- The **freeze when opening the main menu** after a while in other menus is gone. The cleanup now runs in small steps.
+- The game's **Automatic RAM Cleaner** is off for everyone. It caused a freeze at the main menu and at raid start.
 
 # v1.6.1 | Smarter Death Tips and Banned Labels | 2026-12-21
 
