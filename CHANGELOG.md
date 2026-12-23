@@ -1,8 +1,13 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
-# v1.6.3 | No More Menu Freeze, XP Report and Cultist Circle | 2026-12-22
+# v1.6.4 | Sound Indicators, No More Menu Freeze and Cultist Circle | 2026-12-22
 
 ## New
+
+### Sound Indicators
+
+- **Audio Accessibility Indicators** by acidphantasm: on-screen arcs show where **gunshots, footsteps, voices and grenades** come from.
+- **Off by default.** Turn it on in **F12 > acidphantasm-AccessibilityIndicators > Enable Mod**. Your choice is kept on later updates.
 
 ### Launcher
 
@@ -19,6 +24,7 @@
 
 ## Bug Fixes
 
+- A launcher can no longer **delete or wipe someone else's profile**.
 - The raid-end **XP report** counts Field Perks and Raid Difficulty XP, so the total and level bar show what you really got.
 - The **freeze when opening the main menu** after a while in other menus is gone. The cleanup now runs in small steps.
 - The game's **Automatic RAM Cleaner** is off for everyone. It caused a freeze at the main menu and at raid start.
