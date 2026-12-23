@@ -1,6 +1,6 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
-# v1.6.4 | Sound Indicators, No More Menu Freeze and Cultist Circle | 2026-12-22
+# v1.6.5 | Sound Indicators, Night Shots, Less RAM and Cultist Circle | 2026-12-22
 
 ## New
 
@@ -8,6 +8,7 @@
 
 - **Audio Accessibility Indicators** by acidphantasm: on-screen arcs show where **gunshots, footsteps, voices and grenades** come from.
 - **Off by default.** Turn it on in **F12 > acidphantasm-AccessibilityIndicators > Enable Mod**. Your choice is kept on later updates.
+- The arcs are **half as wide** now. Tune them in **F12 > Pandipak Indicator Width > Arc Width** (20 to 100%).
 
 ### Launcher
 
@@ -17,6 +18,10 @@
 
 ## Balance
 
+### Night Raids
+
+- At night, PMCs without night vision or a flashlight now take a moment longer to aim their first shot, spot you slower up close, and miss more in the dark.
+
 ### Cultist Circle
 
 - Flea-banned items worth over 3k count as **2x trader value + 55k**.
@@ -24,6 +29,7 @@
 
 ## Bug Fixes
 
+- On PCs with **25 GB of RAM or more**, the game no longer piles up about **1 GB of extra memory** after your first raid each session. *F12 switch: Cleanup Stays On After Raids.*
 - A launcher can no longer **delete or wipe someone else's profile**.
 - The raid-end **XP report** counts Field Perks and Raid Difficulty XP, so the total and level bar show what you really got.
 - The **freeze when opening the main menu** after a while in other menus is gone. The cleanup now runs in small steps.
