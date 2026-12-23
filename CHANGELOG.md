@@ -1,5 +1,27 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
+# v1.6.6 | Sound Indicators You Can Tune | 2026-12-23
+
+## New
+
+### Sound Indicators
+
+- **Arc Length** and **Arc Thickness** in **F12 > Pandipak Indicator Tuning**, 5 to 100%. Both start at 50%.
+- Gunshot arcs appear when the **sound reaches you**, not when the shot is fired.
+- **Suppressed shots** only show from as far as that gun is really heard.
+- **Rain** shortens how far away footsteps and voices show: by half outdoors, by a quarter indoors, not in bunkers.
+- Each rule has its own F12 switch. **Accessibility Mode** shows every sound at once and at full range, like before.
+
+## Balance
+
+### Flea Market
+
+- Each sale now lowers that item's price by **5%** (was 1.8%).
+
+## Bug Fixes
+
+- The raid hosts no longer stall on maps with story zones.
+
 # v1.6.5 | Sound Indicators, Night Shots, Less RAM and Cultist Circle | 2026-12-22
 
 ## New
