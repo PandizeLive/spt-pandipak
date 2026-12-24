@@ -1,8 +1,16 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
-# v1.6.7 | PMC K/D, Fewer Hitches and Field Office Timer | 2026-12-24
+# v1.6.8 | Carbon Guns, PMC K/D and Fewer Hitches | 2026-12-24
 
 ## New
+
+### Carbon Guns
+
+- **51 guns** now have a **(CARBON)** version in dark, glossy carbon fiber. **Less weight**, **+1 ergonomics** on every carbon part, same recoil.
+- **60 loose carbon parts** too: stocks, pistol grips, foregrips, handguards and scope mounts. They fit wherever the plain part fits.
+- They are **rare**. Look in **weapon boxes**, on **higher level PMCs** and in the **Cultist Circle**.
+- A carbon gun or part is worth **3.25 times** the plain one.
+- *Barrels, bolts, rails and screws stay metal.*
 
 ### K/D
 
