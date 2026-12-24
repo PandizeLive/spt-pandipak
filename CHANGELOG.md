@@ -1,5 +1,21 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
+# v1.6.7 | PMC K/D, Fewer Hitches and Field Office Timer | 2026-12-24
+
+## New
+
+### K/D
+
+- **Character > Overall** now shows your **PMC K/D** at the top and in the corner, instead of all kills (Scavs, bosses and zombies included).
+- The Statistics list adds **Total, PMC, Scav and Boss K/D** after Bosses killed.
+- Every K/D counts **all your deaths**, whoever caused them.
+
+## Bug Fixes
+
+- **Field Office:** the upgrade countdown showed **00:00:00** if you had a build time perk. It now shows the real time left and counts down. The upgrades themselves always finished on time.
+- **Fewer hitches after gunfights** on PCs with **25 GB of RAM or more**: Total Optimization's **CombatGCGuard** is now off. If you have less and notice new hitches in fights, switch it back on in **F12 > Total Optimization > 5. Anti-Shoot-Stutter**. Your choice is kept on later updates.
+- **Field Perks** uses a little less memory.
+
 # v1.6.6 | Sound Indicators You Can Tune, Night Shots and Less RAM | 2026-12-23
 
 ## New
