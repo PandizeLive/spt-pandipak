@@ -1,6 +1,6 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
-# v1.6.8 | Carbon Guns, PMC K/D and Fewer Hitches | 2026-12-24
+# v1.6.9 | Carbon Guns, PMC K/D and Smoother Menus | 2026-12-24
 
 ## New
 
@@ -18,8 +18,17 @@
 - The Statistics list adds **Total, PMC, Scav and Boss K/D** after Bosses killed.
 - Every K/D counts **all your deaths**, whoever caused them.
 
+### Sound Indicators
+
+- **New defaults** from settings tuned in play: ring offset **61**, opacity **60%**, gunshots up to **400 m**, sprinting **65 m**, walking **40 m**, death markers **off**, arc length **30%**.
+- Settings you changed yourself are kept. The indicators stay **off** until you turn them on in **F12**.
+
 ## Bug Fixes
 
+- **Menus no longer stutter** once a second. The trader badge that shows where to hand in quest items now checks a little at a time instead of all at once.
+- The magazines on the carbon **NL545** and **MCX-SPEAR** are now black instead of brown, and leftover tan bits on other carbon guns are gone.
+- The carbon **Daniel Defense** grip is less shiny.
+- Some carbon parts could stay dark without the weave until you restarted the game. Fixed.
 - **Field Office:** the upgrade countdown showed **00:00:00** if you had a build time perk. It now shows the real time left and counts down. The upgrades themselves always finished on time.
 - **Fewer hitches after gunfights** on PCs with **25 GB of RAM or more**: Total Optimization's **CombatGCGuard** is now off. If you have less and notice new hitches in fights, switch it back on in **F12 > Total Optimization > 5. Anti-Shoot-Stutter**. Your choice is kept on later updates.
 - **Field Perks** uses a little less memory.
