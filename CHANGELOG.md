@@ -1,8 +1,14 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
-# v1.7.0 | Real Hearing Range and Taped Heatmaps | 2026-12-25
+# v1.7.1 | Easier Cozy, Real Hearing Range and Taped Heatmaps | 2026-12-25
 
 ## New
+
+### Cozy
+
+- **Fewer PMCs** on every map except Reserve.
+- **Bots miss a lot more** at every range, including Scavs and bosses.
+- **Hard PMCs stay**, and a very rare **Impossible** one can show up (about 1 in 100).
 
 ### Sound Indicators
 
@@ -14,6 +20,11 @@
 ### Looting Heatmaps
 
 - Every heatmap item has a **strip of coloured tape** with its **map's name** on the icon, so they are easy to tell apart in your stash and at Jaeger.
+
+## Bug Fixes
+
+- The **Killa Christmas helmet event is off**. Bots wear their normal gear again.
+- The **Christmas Killa helmet and armor** sold for millions on the flea, even when worn out. They now sell for a little more than Killa's own versions (about **66k** and **161k**).
 
 # v1.6.9 | Carbon Guns, PMC K/D and Smoother Menus | 2026-12-24
 
