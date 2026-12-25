@@ -1,5 +1,20 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
+# v1.7.0 | Real Hearing Range and Taped Heatmaps | 2026-12-25
+
+## New
+
+### Sound Indicators
+
+- Each sound now shows **only as far as the game really plays it to you**, instead of fixed distances.
+- **Footsteps** stop at **55 m**. Our hearing tests showed steps stop standing out from the background past that, **with or without a headset or helmet**.
+- **Voices** and **gunshots** use the game's own range. Suppressed guns show from as far as they are really heard.
+- New settings in **F12 > Pandipak Indicator Tuning**: **Real Range** and **Footstep Cap**. **Accessibility Mode** still shows everything at the old fixed ranges.
+
+### Looting Heatmaps
+
+- Every heatmap item has a **strip of coloured tape** with its **map's name** on the icon, so they are easy to tell apart in your stash and at Jaeger.
+
 # v1.6.9 | Carbon Guns, PMC K/D and Smoother Menus | 2026-12-24
 
 ## New
