@@ -18,6 +18,13 @@
 - **Voices** and **gunshots** use the game's own range. Suppressed guns show from as far as they are really heard.
 - New settings in **F12 > Pandipak Indicator Tuning**: **Real Range**, **Footstep Cap** and **Quietest Sound** (lower shows more arcs). **Accessibility Mode** still shows everything at the old fixed ranges.
 
+### Cursed Guns
+
+- In about **half of raids**, one PMC carries a **cursed gun**: a random gun with **2 to 8 parts that shouldn't fit**, like stacked barrels, scope mounts or extra stocks.
+- **Loot it and keep it.** The parts also work on normal guns.
+- A cursed part you **take off can't go back on**.
+- *The magazine and ammo are always normal.*
+
 ### Looting Heatmaps
 
 - Every heatmap item has a **strip of coloured tape** with its **map's name** on the icon, so they are easy to tell apart in your stash and at Jaeger.
