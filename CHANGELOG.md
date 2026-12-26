@@ -1,6 +1,6 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
-# v1.7.1 | Easier Cozy, Real Hearing Range and Taped Heatmaps | 2026-12-25
+# v1.7.2 | Easier Cozy, Real Hearing Range and Taped Heatmaps | 2026-12-25
 
 ## New
 
@@ -13,9 +13,10 @@
 ### Sound Indicators
 
 - Each sound now shows **only as far as the game really plays it to you**, instead of fixed distances.
-- **Footsteps** stop at **55 m**. Our hearing tests showed steps stop standing out from the background past that, **with or without a headset or helmet**.
+- **Walls, floors and ground** now block footstep arcs the way the game blocks the sound. No more arcs for someone on the surface above you in a bunker.
+- On open ground, **walking** shows to about **40 m**, **sprinting** about **42 m**, **sneaking** about **19 m**. Footsteps never show past **55 m**, with or without a headset or helmet.
 - **Voices** and **gunshots** use the game's own range. Suppressed guns show from as far as they are really heard.
-- New settings in **F12 > Pandipak Indicator Tuning**: **Real Range** and **Footstep Cap**. **Accessibility Mode** still shows everything at the old fixed ranges.
+- New settings in **F12 > Pandipak Indicator Tuning**: **Real Range**, **Footstep Cap** and **Quietest Sound** (lower shows more arcs). **Accessibility Mode** still shows everything at the old fixed ranges.
 
 ### Looting Heatmaps
 
