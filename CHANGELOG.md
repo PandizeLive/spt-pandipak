@@ -1,5 +1,12 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
+# v1.7.3 | Street Urchin Row | 2026-12-26
+
+## Bug Fixes
+
+- **Field Perks:** the Scav raid-end **Standing** list now has a **Street Urchin** row, so the total matches what you were really paid. It shows Street Urchin's whole bonus, not only the PMC kill part. The rep itself was always paid correctly.
+- **Winter raids** on maps with a sea or lake no longer freeze for a moment every few seconds.
+
 # v1.7.2 | Easier Cozy, Real Hearing Range and Taped Heatmaps | 2026-12-25
 
 ## New
