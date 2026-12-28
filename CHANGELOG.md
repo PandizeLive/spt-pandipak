@@ -1,5 +1,12 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
+# v1.7.5 | Frostbite Fix and Bolt-Action Quests | 2026-12-28
+
+## Bug Fixes
+
+- **Winter:** v1.7.4's gentler frostbite **never switched on**. Now it does: frostbite hurts **half as fast**, takes about **12 minutes** in full warm gear, and **warming up** and **thawing** food and drinks are **twice as fast**.
+- **The Tarkov Shooter:** **every bolt-action rifle now counts**, including the **M200**, **MSR**, **L115A3**, **Surgeon 1581**, **SV-98M**, the lever-action rifles and all **carbon** versions. Distance, scope and other rules stay the same, and progress you already made stays.
+
 # v1.7.4 | Gentler Frostbite | 2026-12-27
 
 ## Changes
