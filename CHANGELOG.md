@@ -1,5 +1,11 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
+# v1.7.6 | Ammo Chart Stats Fix | 2026-12-28
+
+## Bug Fixes
+
+- **Ammo Chart:** the stat rows under the chart now show **each round's own values** (damage, penetration, velocity, recoil and the rest) instead of "5/90".
+
 # v1.7.5 | Frostbite Fix and Bolt-Action Quests | 2026-12-28
 
 ## Bug Fixes
