@@ -1,5 +1,15 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
+# v1.7.4 | Gentler Frostbite | 2026-12-27
+
+## Changes
+
+### Winter
+
+- **Frostbite hurts half as fast.**
+- In **full warm gear** it takes about **12 minutes** outdoors to set in (was about 7). With no warm gear it is still about 5, and partly warm gear lands in between.
+- **Warming up** indoors or at a fire is **twice as fast**, and **frozen food and drinks** thaw twice as fast too.
+
 # v1.7.3 | Street Urchin Row | 2026-12-26
 
 ## Bug Fixes
