@@ -1,5 +1,16 @@
 <!-- Shown in the SPTpp Launcher (Changelog button). One entry per day, newest first. -->
 
+# v1.7.7 | Group Flea Offers | 2027-01-02
+
+## New
+
+- **Offer on Flea:** select **several of the same item**, right-click one and list them as **one stacked offer**. Only identical items join; the button shows how many match, like "(3/5)".
+
+## Balance
+
+- **Flea prices** can now rise to **10x** instead of 5x when an item is bought a lot, and price changes **last twice as long**.
+- **Goons and Partisan** now have a **20% chance** on the normal maps they use (Lighthouse is unchanged for now).
+
 # v1.7.6 | Ammo Chart Stats Fix | 2026-12-28
 
 ## Bug Fixes
@@ -15,7 +26,7 @@
 
 # v1.7.4 | Gentler Frostbite | 2026-12-27
 
-## Changes
+## Balance
 
 ### Winter
 
